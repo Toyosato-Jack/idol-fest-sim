@@ -109,7 +109,80 @@ body.mobile .gtbl tr{border:1px solid #4a2a6a;border-radius:10px;margin:0 0 8px;
 body.mobile .gtbl td{display:flex;justify-content:space-between;gap:8px;border:none;padding:3px 0}
 body.mobile .gtbl td::before{content:attr(data-l);opacity:.7;flex-shrink:0}
 body.mobile .gtbl td:first-child{font-weight:800;font-size:15px}
-
+body.prep-ui #panel{width:min(620px,calc(100vw - 20px))}
+.delta-up{color:#7dffb0;font-weight:800;white-space:nowrap}
+.delta-dn{color:#ff6b6b;font-weight:800;white-space:nowrap}
+.delta-flat{opacity:.55}
+.st-ico{display:inline-block;font-size:10px;padding:0 5px;border-radius:6px;margin:1px 2px 1px 0;background:#552a77;white-space:nowrap;line-height:1.6}
+.st-ico.hot{background:#a0142c}
+.st-ico.tired{background:#6a3a10}
+.ibar{height:6px;background:#2b1840;border-radius:4px;overflow:hidden;min-width:52px;margin-top:2px}
+.ibar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yel))}
+.ibar.trust>i{background:linear-gradient(90deg,#3ff0ff,#7dffb0)}
+.ibar.manner>i{background:linear-gradient(90deg,#ffe14d,#ff8a3d)}
+.cat-tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:8px;font-weight:700;white-space:nowrap}
+.cat-item{background:#4a2a8a;color:#e8d6ff}
+.cat-enjo{background:#a0142c;color:#fff}
+.cat-trust{background:#1a4a6a;color:#9be7ff}
+.cat-income{background:#145a38;color:#b8ffd4}
+.cat-trouble{background:#6a2a10;color:#ffd0a8}
+.cat-buzz{background:#5a3a00;color:#ffe14d}
+.cat-announce{background:#333055;color:#ddd}
+.spark{width:100%;height:48px;display:block}
+.tbl-wrap.week table{min-width:560px}
+.tbl-wrap.evts table{min-width:480px}
+.rtbl td,.etbl td{vertical-align:middle;font-variant-numeric:tabular-nums}
+.rank-cell{white-space:nowrap;font-weight:800}
+.flavor{font-size:12px;opacity:.8;margin:4px 0 8px;line-height:1.45}
+body.mobile .etbl thead{display:none}
+body.mobile .etbl,body.mobile .etbl tbody,body.mobile .etbl tr,body.mobile .etbl td{display:block;width:100%;min-width:0}
+body.mobile .tbl-wrap.evts{overflow:visible}
+body.mobile .tbl-wrap.evts table{min-width:0}
+body.mobile .etbl tr{border:1px solid #4a2a6a;border-radius:10px;margin:0 0 8px;padding:8px 10px;box-sizing:border-box}
+body.mobile .etbl td{display:flex;justify-content:space-between;gap:8px;border:none;padding:3px 0}
+body.mobile .etbl td::before{content:attr(data-l);opacity:.7;flex-shrink:0}
+body.mobile .etbl td:nth-child(3){font-weight:700}
+#fxSkipLbl{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;cursor:pointer;user-select:none}
+#fxSkipLbl input{width:18px;height:18px;flex-shrink:0;accent-color:var(--yel)}
+#evShow{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);overflow:hidden;touch-action:manipulation}
+#evShow.on{display:flex}
+#evShow .ev-bg{position:absolute;inset:0;opacity:.95}
+#evShow.tone-enjo .ev-bg,#evShow.tone-trouble .ev-bg{background:radial-gradient(ellipse at 50% 40%,#a0142c 0%,#2a0008 62%,#07040f 100%)}
+#evShow.tone-gold .ev-bg,#evShow.tone-income .ev-bg{background:radial-gradient(ellipse at 50% 40%,#8a6200 0%,#1c1000 62%,#07040f 100%)}
+#evShow.tone-blue .ev-bg,#evShow.tone-trust .ev-bg,#evShow.tone-announce .ev-bg{background:radial-gradient(ellipse at 50% 40%,#0a4a6a 0%,#061018 62%,#07040f 100%)}
+#evShow.tone-item .ev-bg{background:radial-gradient(ellipse at 50% 40%,#4a1a80 0%,#12081f 62%,#07040f 100%)}
+#evShow.tone-buzz .ev-bg,#evShow.tone-rank .ev-bg{background:radial-gradient(ellipse at 50% 40%,#8a4a00 0%,#1a0c00 62%,#07040f 100%)}
+#evShow .ev-card{position:relative;z-index:2;width:min(640px,92vw);text-align:center;padding:28px 24px 22px;border-radius:18px;border:2px solid rgba(255,255,255,.28);background:rgba(8,4,18,.58);box-shadow:0 20px 80px rgba(0,0,0,.55);opacity:0;transform:scale(1.5)}
+#evShow.slam .ev-card{animation:evSlam .4s cubic-bezier(.12,1.45,.28,1) forwards}
+#evShow.big .ev-card{animation-name:evSlamBig}
+@keyframes evSlam{0%{transform:scale(1.6) rotate(-2deg);opacity:0}58%{transform:scale(.95) rotate(1deg);opacity:1}76%{transform:scale(1.05) rotate(-.4deg)}100%{transform:scale(1);opacity:1}}
+@keyframes evSlamBig{0%{transform:scale(1.85) rotate(-3deg);opacity:0}50%{transform:scale(.9) rotate(1.6deg);opacity:1}72%{transform:scale(1.1)}100%{transform:scale(1.05);opacity:1}}
+#evShow.shake{animation:evShake .38s linear}
+@keyframes evShake{0%,100%{transform:translate(0,0)}18%{transform:translate(-12px,5px)}36%{transform:translate(10px,-4px)}54%{transform:translate(-7px,-3px)}72%{transform:translate(6px,4px)}}
+#evShow .ev-flash{position:absolute;inset:0;z-index:3;pointer-events:none;background:#fff;opacity:0}
+#evShow.flash .ev-flash{animation:evFlash .3s ease-out}
+@keyframes evFlash{0%{opacity:.75}100%{opacity:0}}
+#evShow .ev-icon{font-size:76px;line-height:1;margin:0 0 6px;filter:drop-shadow(0 0 16px rgba(255,200,80,.55))}
+#evShow.big .ev-icon{font-size:96px}
+#evShow .ev-cat{font-size:13px;letter-spacing:.18em;font-weight:800;opacity:.9;margin-bottom:4px}
+#evShow .ev-head{font-size:28px;font-weight:900;line-height:1.35;margin:4px 0 8px}
+#evShow .ev-group{font-size:18px;color:var(--yel);font-weight:800;margin-bottom:10px}
+#evShow .ev-fx{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 14px;margin-top:10px}
+#evShow .ev-fx > span{display:inline-block;min-width:96px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.38);font-size:22px;font-weight:900}
+#evShow .ev-fx > span small{display:block;font-size:11px;opacity:.75;font-weight:700;letter-spacing:.06em}
+#evShow .ev-fx .pop{animation:evPop .38s .18s cubic-bezier(.2,1.5,.3,1) both}
+@keyframes evPop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+#evShow .ev-skip{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));background:rgba(20,8,30,.9);border:2px solid var(--yel);color:var(--yel);font-size:16px;padding:10px 18px;min-height:44px;border-radius:10px}
+#evShow .ev-hint{position:absolute;bottom:max(18px,env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-size:13px;opacity:.85;z-index:4}
+#evShow .ev-prog{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--yel);z-index:4;box-shadow:0 0 8px var(--yel)}
+#evShow.tick .ev-prog{transition:width linear}
+body.mobile #evShow .ev-head{font-size:22px}
+body.mobile #evShow .ev-icon{font-size:64px}
+body.mobile #evShow .ev-fx > span{font-size:18px;min-width:80px}
+@media (prefers-reduced-motion:reduce){
+  #evShow.slam .ev-card,#evShow.big .ev-card,#evShow.shake,#evShow.flash .ev-flash,#evShow .ev-fx .pop{animation:none}
+  #evShow .ev-card{opacity:1;transform:none}
+}
 
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -126,6 +199,7 @@ body.mobile .gtbl td:first-child{font-weight:800;font-size:15px}
 <div id="hud"></div>
 <div id="log"></div>
 <div id="toast"></div>
+<div id="evShow" role="dialog" aria-modal="true" aria-label="今週の出来事"></div>
 <div id="tabbar"><button type="button" data-tab="panel">運営</button><button type="button" data-tab="hud">状況</button><button type="button" data-tab="log">ログ</button></div>
 <script type="module">
 import * as THREE from 'three';
@@ -172,7 +246,7 @@ const ITEMS=[
 const STREAM_CUT=0.25;
 
 // ============ layout / fullscreen / audio ============
-const LS={layout:'ifs-layout',vol:'ifs-vol',mute:'ifs-mute'};
+const LS={layout:'ifs-layout',vol:'ifs-vol',mute:'ifs-mute',skipfx:'ifs-skipfx'};
 let layoutPref=localStorage.getItem(LS.layout)||'auto';
 function isMobileLayout(){
   if(layoutPref==='mobile') return true;
@@ -514,7 +588,19 @@ const AudioSys=(()=>{
     noiseBurst(t,1.2,0.35,400);
     beep(t, 180, 0.4, 0.12, 'sawtooth');
   }
-  return {unlock,setVol,toggleMute,syncUI,setScene,startSong,stopMusic,cheer,clapBurst,chaos,whistle,sad,cyalume,cyalumeToss,surf,accident,ensure};
+  function eventSlam(big){
+    if(muted||!unlocked) return;
+    if(!ensure()) return;
+    try{
+      const t=now();
+      kick(t, big?0.95:0.7);
+      noiseBurst(t, big?0.18:0.1, big?0.24:0.12, big?350:500);
+      beep(t, big?170:260, 0.16, big?0.14:0.08, 'square');
+      beep(t+0.05, big?340:520, 0.12, 0.07, 'sawtooth');
+      if(big){ noiseBurst(t+0.03, 0.22, 0.16, 900); beep(t+0.1, 700, 0.16, 0.05, 'triangle'); }
+    }catch(e){}
+  }
+  return {unlock,setVol,toggleMute,syncUI,setScene,startSong,stopMusic,cheer,clapBurst,chaos,whistle,sad,cyalume,cyalumeToss,surf,accident,eventSlam,ensure};
 })();
 
 function countTrouble(kind,caught){
@@ -577,7 +663,7 @@ function newGame(){
 }
 function startFest(){
   Object.assign(S,{phase:'venue',venue:null,price:3500,sec:2,week:0,ap:3,groups:[],lineup:[],slots:[],fee:0.1,feeMode:'pct',feeYen:null,draft:null,feeChanges:0,
-    itemCost:0,streamIncome:0,weekLog:[],weekReports:[],pend:{},globalBoost:0,refund:0,feeAnnounced:false,secExtraCost:0,rumors:[]});
+    itemCost:0,streamIncome:0,weekLog:[],weekEvents:[],weekSpend:0,fundHist:[],weekReports:[],pend:{},globalBoost:0,refund:0,feeAnnounced:false,secExtraCost:0,rumors:[],eveEvents:[]});
   render();
 }
 function genGroups(n){
@@ -586,8 +672,8 @@ function genGroups(n){
     const pop=Math.round(clamp(rnd(15,95)*(0.7+S.rep/170),10,99));
     let manner=rint(10,95); if(R()<0.25) manner=rint(8,35);
     const trust=rint(25,95);
-    return {id:i,name,color:cols[i%cols.length],members:rint(3,6),pop,trust,trust0:trust,manner,tag:pick(TAGS),
-      pts:0,weekPts:[],fatigue:0,chekiPen:0,sotsuLie:false,canceled:false,inLineup:false,merch:0,merchMul:1,feeEvade:0,perf:0,stageLabel:'',slotIdx:-1};
+    return {id:i,name,color:cols[i%cols.length],members:rint(3,6),pop,trust,trust0:trust,trustAtWeekStart:trust,manner,tag:pick(TAGS),
+      pts:0,weekPts:[],lastWeekPts:0,lastTrustDelta:0,prevRank:null,flags:{},fatigue:0,chekiPen:0,sotsuLie:false,canceled:false,inLineup:false,merch:0,merchMul:1,feeEvade:0,perf:0,stageLabel:'',slotIdx:-1};
   });
 }
 
@@ -601,6 +687,7 @@ function topbar(){
 function render(){
   topbar();
   document.body.classList.toggle('result-ui', S.phase==='result');
+  document.body.classList.toggle('prep-ui', ['prep','lineup','eve'].includes(S.phase));
   ({venue:renderVenue,prep:renderPrep,lineup:renderLineup,eve:renderEve,day:renderDayPanel,result:renderResult,over:renderOver,title:renderTitle})[S.phase]();
   syncChrome();
   scene3d.sync();
@@ -627,84 +714,342 @@ function renderVenue(){
   panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
     S.venue=b.dataset.v;const V=VENUES[S.venue];S.fund-=V.cost;
     S.groups=genGroups(Math.round(V.slots*1.4)+2);S.phase='prep';S.week=0;S.ap=3;
-    S.weekLog=[`📢 第${S.fest}回フェス開催決定！ ${S.groups.length}組がエントリー。出演枠は${V.slots}枠、配信課金ランキングで決まります。`];
+    S.weekEvents=[];S.weekLog=[];S.weekSpend=0;S.fundHist=[{w:0,fund:S.fund,label:'会場契約後'}];
+    logWeek('announce',`第${S.fest}回フェス開催決定。${S.groups.length}組がエントリー、出演枠は${V.slots}枠。`,{icon:'📢'});
     scene3d.build();render();
   });
 }
 function statCell(v){const c=v>=65?'good':v<40?'bad':'';return `<span class="${c}">${v}</span>`;}
+const WEEK_CATS={
+  item:{tag:'煽りアイテム',icon:'🔥',cls:'cat-item'},
+  enjo:{tag:'炎上',icon:'🔥',cls:'cat-enjo'},
+  trust:{tag:'信用度',icon:'📉',cls:'cat-trust'},
+  income:{tag:'主催収入',icon:'💰',cls:'cat-income'},
+  trouble:{tag:'トラブル',icon:'⚠️',cls:'cat-trouble'},
+  buzz:{tag:'バズ',icon:'😭',cls:'cat-buzz'},
+  announce:{tag:'告知',icon:'📢',cls:'cat-announce'},
+  rank:{tag:'ランキング',icon:'👑',cls:'cat-buzz'}
+};
+function logWeek(cat,text,ex={}){
+  const meta=WEEK_CATS[cat]||WEEK_CATS.announce;
+  const g=ex.gid!=null?S.groups.find(x=>x.id===ex.gid):null;
+  const ev={
+    week:ex.week??(S.week+1), cat,
+    icon:ex.icon||meta.icon, tag:meta.tag, cls:meta.cls,
+    gid:ex.gid??null, group:ex.group??(g?g.name:''),
+    text, pts:ex.pts||0, ptsMul:ex.ptsMul||'', trust:ex.trust||0, rep:ex.rep||0, fund:ex.fund||0
+  };
+  (S.weekEvents=S.weekEvents||[]).push(ev);
+  (S.weekLog=S.weekLog||[]).push(`${ev.icon} ${ev.group?ev.group+'：':''}${text}`);
+  return ev;
+}
+function gdot(g){return g?`<span style="color:#${g.color.toString(16).padStart(6,'0')}">■</span>`:'';}
+function signedNum(n,asYen){
+  if(!n) return '<span class="delta-flat">—</span>';
+  const cls=n>0?'good':'bad';
+  const body=asYen?yen(Math.abs(n)):String(Math.abs(n));
+  return `<span class="${cls}">${n>0?'+':'-'}${body}</span>`;
+}
+function ptsCell(ev){
+  if(ev.pts) return signedNum(ev.pts,true);
+  if(ev.ptsMul) return `<span class="good">${ev.ptsMul}</span>`;
+  return '<span class="delta-flat">—</span>';
+}
+function statusIcons(g){
+  const bits=[];
+  if(g.flags&&g.flags.enjo) bits.push('<span class="st-ico hot">🔥炎上中</span>');
+  if(g.fatigue>=25) bits.push(`<span class="st-ico tired">🎤${g.fatigue>=50?'耐久疲労':'疲労'}</span>`);
+  if(g.sotsuLie||(g.flags&&g.flags.sotsu)) bits.push('<span class="st-ico">😢匂わせ</span>');
+  if(g.chekiPen>0) bits.push('<span class="st-ico">📸チェキ先食い</span>');
+  if(g.flags&&g.flags.dm) bits.push('<span class="st-ico">📩圧DM</span>');
+  if(g.flags&&g.flags.boost) bits.push('<span class="st-ico">💸ブースト</span>');
+  if(g.flags&&g.flags.rumor) bits.push('<span class="st-ico">📅別フェス検討</span>');
+  if(g.flags&&g.flags.cry) bits.push('<span class="st-ico">😭号泣バズ</span>');
+  if(g.manner<35) bits.push('<span class="st-ico hot">⚡低素行</span>');
+  if(g.trust<40) bits.push('<span class="st-ico">💔信用ピンチ</span>');
+  return bits.join('')||'<span class="delta-flat">—</span>';
+}
+function rankDeltaHtml(rank,prev){
+  if(prev==null) return `<span class="rank-cell">${rank}</span>`;
+  const d=prev-rank;
+  if(d>0) return `<span class="rank-cell">${rank} <span class="delta-up">↑${d}</span></span>`;
+  if(d<0) return `<span class="rank-cell">${rank} <span class="delta-dn">↓${-d}</span></span>`;
+  return `<span class="rank-cell">${rank} <span class="delta-flat">→</span></span>`;
+}
+function trustDeltaOf(g){
+  return (g.lastTrustDelta||0)+((g.trust||0)-(g.trustAtWeekStart??g.trust));
+}
 function rankTable(showPend){
-  const g=[...S.groups].sort((a,b)=>b.pts-a.pts), max=Math.max(1,g[0].pts), slots=VENUES[S.venue].slots;
-  let h=`<table><tr><th>#</th><th>グループ</th><th>課金pt</th><th>人気</th><th>信用</th><th>素行</th></tr>`;
-  g.forEach((x,i)=>{
+  const list=[...S.groups].sort((a,b)=>b.pts-a.pts), max=Math.max(1,list[0].pts||1), wmax=Math.max(1,...list.map(x=>x.lastWeekPts||x.weekPts.slice(-1)[0]||0)), slots=VENUES[S.venue].slots;
+  const rows=list.map((x,i)=>{
+    const weekYen=x.lastWeekPts||0;
     const pend=(S.pend[x.id]||0);
-    h+=`<tr style="${i===slots?'border-top:2px dashed #ff3fa4':''}"><td>${i+1}</td><td><span style="color:#${x.color.toString(16).padStart(6,'0')}">■</span>${x.name}<span class="tag">${x.tag}</span>${showPend&&pend?` <span class="warn">↑${Math.round(pend*100)}%</span>`:''}${x.fatigue>=40?' <span class="bad">疲</span>':''}
-    <div class="bar"><i style="width:${x.pts/max*100}%"></i></div></td><td>${Math.round(x.pts/1000)}k</td><td>${x.pop}</td><td>${statCell(x.trust)}</td><td>${statCell(x.manner)}</td></tr>`;
-  });
-  return h+`</table><p class="small">点線より上が出演圏内。1位=MAINトリ。素行が低い(赤)グループは当日暴れがち。</p>`;
+    const td=trustDeltaOf(x);
+    return `<tr class="${i<3?'hl-top':''}" style="${i===slots?'border-top:2px dashed #ff3fa4':''}">
+      <td>${rankDeltaHtml(i+1,x.prevRank)}</td>
+      <td>${gdot(x)}${x.name}<span class="tag">${x.tag}</span>${showPend&&pend?` <span class="warn">補正+${Math.round(pend*100)}%</span>`:''}<div class="ibar"><i style="width:${(x.pts||0)/max*100}%"></i></div></td>
+      <td>${weekYen?yen(weekYen):'—'}<div class="ibar"><i style="width:${weekYen/wmax*100}%"></i></div></td>
+      <td>${x.pts?yen(x.pts):'—'}</td>
+      <td>${statCell(x.trust)} ${signedNum(td,false)}<div class="ibar trust"><i style="width:${clamp(x.trust,0,100)}%"></i></div></td>
+      <td>${statCell(x.manner)}<div class="ibar manner"><i style="width:${clamp(x.manner,0,100)}%"></i></div></td>
+      <td>${statusIcons(x)}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="tbl-wrap week"><table class="rtbl"><tr><th>#</th><th>グループ</th><th>今週課金</th><th>累計</th><th>信用度</th><th>素行</th><th>状態</th></tr>${rows}</table></div>
+  <p class="flavor">点線より上が出演圏内。1位はMAINトリ。↑↓は前週比。素行が低い（赤）グループは当日暴れがち。</p>`;
 }
-function weekSummaryHtml(){
+function fundSpark(hist){
+  if(!hist||!hist.length) return '<p class="small">まだ推移データがありません。</p>';
+  const W=280,H=48,pl=6,pr=8,pt=6,pb=8;
+  const vals=hist.map(x=>x.fund);
+  const min=Math.min(...vals,0), max=Math.max(...vals,1), span=max-min||1;
+  const x=i=>pl+(vals.length===1?W/2:i*(W-pl-pr)/Math.max(1,vals.length-1));
+  const y=v=>pt+(1-(v-min)/span)*(H-pt-pb);
+  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const last=vals[vals.length-1];
+  const area=`${x(0).toFixed(1)},${y(0).toFixed(1)} ${pts} ${x(vals.length-1).toFixed(1)},${y(0).toFixed(1)}`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="資金推移">
+    <polyline fill="${last>=0?'rgba(125,255,176,.12)':'rgba(255,107,107,.12)'}" stroke="none" points="${area}"/>
+    <polyline fill="none" stroke="${last>=0?'#7dffb0':'#ff6b6b'}" stroke-width="2.2" points="${pts}"/>
+    ${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.3" fill="#ffe14d"/>`).join('')}
+  </svg>
+  <div class="legend">${hist.map(h=>`<span>第${h.w||0}週${h.w===0?'前':''}</span>`).join(' · ')}</div>`;
+}
+function weekMoneyHtml(){
   const reps=S.weekReports||[];
-  if(!reps.length) return '';
   const last=reps[reps.length-1];
-  const max=Math.max(1,...reps.map(w=>w.total));
-  return `<h3>📊 週次集計</h3><div class="kpi-grid tight">
-    <div class="kpi"><div class="k">第${last.week}週 総課金</div><div class="v warn">${yen(last.total)}</div></div>
-    <div class="kpi"><div class="k">主催取り分</div><div class="v plus"><span class="v good">${yen(last.cut)}</span></div></div>
-    <div class="kpi"><div class="k">週間1位</div><div class="v" style="font-size:15px">${last.top}</div></div>
+  const spend=last? (last.spend||0) : (S.weekSpend||0);
+  const cut=last?last.cut:0;
+  const hist=S.fundHist||[];
+  const fundNow=S.fund;
+  const fund0=hist.length?hist[0].fund:fundNow;
+  const dFund=fundNow-fund0;
+  return `<div class="kpi-grid tight">
+    <div class="kpi plus"><div class="k">${last?`第${last.week}週 主催取り分`:'主催取り分'}</div><div class="v">${yen(cut)}</div><div class="sub">累計 ${yen(S.streamIncome||0)}</div></div>
+    <div class="kpi ${spend?'minus':''}"><div class="k">${last?'先週の支出':'今週の支出'}</div><div class="v">${spend?signedNum(-spend,true):yen(0)}</div><div class="sub">煽りアイテム代</div></div>
+    <div class="kpi ${dFund>=0?'plus':'minus'}"><div class="k">資金推移</div><div class="v" style="font-size:16px">${yen(fundNow)}</div><div class="sub">会場契約後から ${dFund>=0?'+':''}${yen(dFund)}</div></div>
   </div>
-  ${reps.map(w=>`<div class="chart-row"><span class="lab">第${w.week}週</span><div class="track"><i style="width:${w.total/max*100}%;background:#ff3fa4"></i></div><span class="amt">${yen(w.total)}</span></div>`).join('')}`;
+  ${fundSpark(hist)}`;
 }
+function weekEventsHtml(opts={}){
+  const evsAll=S.weekEvents||[];
+  const done=S.week, cur=S.week+1;
+  let evs=opts.all?evsAll:evsAll.filter(e=>e.week===done||e.week===cur);
+  if(!evs.length) evs=evsAll.slice(-8);
+  if(!evs.length) return '<p class="flavor">まだ記録された出来事はありません。</p>';
+  const rows=evs.map(e=>`<tr>
+    <td data-l="種別"><span class="cat-tag ${e.cls}">${e.icon} ${e.tag}</span></td>
+    <td data-l="グループ">${e.group||'—'}</td>
+    <td data-l="内容">${e.text}</td>
+    <td data-l="課金">${ptsCell(e)}</td>
+    <td data-l="信用度">${signedNum(e.trust,false)}</td>
+    <td data-l="評判">${signedNum(e.rep,false)}</td>
+  </tr>`).join('');
+  const title=done?`第${done}週の結果と、第${cur}週ですでに起きたこと`:'この週に起きたこと';
+  return `<p class="flavor">${title}</p>
+  <div class="tbl-wrap evts"><table class="etbl"><tr><th>種別</th><th>グループ</th><th>内容</th><th>課金</th><th>信用度</th><th>評判</th></tr>${rows}</table></div>`;
+}
+function skipFxOn(){ try{ return localStorage.getItem(LS.skipfx)==='1'; }catch(e){ return false; } }
+function setSkipWeekAnim(on){ try{ localStorage.setItem(LS.skipfx, on?'1':'0'); }catch(e){} }
+let evQ=[], evI=0, evTimer=null, evLock=0, evBound=false;
+function evTone(e){
+  if(e.cat==='enjo'||e.cat==='trouble') return 'enjo';
+  if(e.cat==='income'||e.cat==='rank'||(e.pts&&e.pts>=500000)||(e.ptsMul&&parseInt(e.ptsMul,10)>=100)) return 'gold';
+  if(e.cat==='buzz') return 'buzz';
+  if(e.cat==='item') return 'item';
+  return 'blue';
+}
+function evIsBig(e){
+  return !!(e.big||e.cat==='enjo'||e.cat==='rank'||(e.pts&&e.pts>=800000)||(e.ptsMul&&parseInt(e.ptsMul,10)>=100));
+}
+function evFxPills(e){
+  const pills=[];
+  if(e.pts) pills.push({lab:'課金', html:signedNum(e.pts,true)});
+  else if(e.ptsMul) pills.push({lab:'課金', html:`<span class="good">${e.ptsMul}</span>`});
+  if(e.fund) pills.push({lab:'主催取り分', html:signedNum(e.fund,true)});
+  if(e.trust) pills.push({lab:'信用度', html:signedNum(e.trust,false)});
+  if(e.rep) pills.push({lab:'評判', html:signedNum(e.rep,false)});
+  if(!pills.length) return '';
+  return `<div class="ev-fx">${pills.map(p=>`<span class="pop"><small>${p.lab}</small>${p.html}</span>`).join('')}</div>`;
+}
+function closeWeekReveal(){
+  if(evTimer){ clearTimeout(evTimer); evTimer=null; }
+  evQ=[]; evI=0;
+  const box=$('evShow');
+  if(box){ box.className=''; box.style.display='none'; box.innerHTML=''; }
+  document.body.classList.remove('ev-play');
+  if(evBound){
+    evBound=false;
+    document.removeEventListener('keydown', onEvKey);
+    document.removeEventListener('pointerup', onEvPtr);
+  }
+}
+function onEvKey(ev){
+  if(!$('evShow')||!$('evShow').classList.contains('on')) return;
+  if(ev.key==='Escape'){ ev.preventDefault(); closeWeekReveal(); return; }
+  if(ev.key==='Enter'||ev.key===' '||ev.code==='Space'){ ev.preventDefault(); evRevealNext(); }
+}
+function onEvPtr(ev){
+  if(Date.now()<evLock) return;
+  const box=$('evShow'); if(!box||!box.classList.contains('on')) return;
+  if(ev.target&&ev.target.closest&&ev.target.closest('#evSkip')) return;
+  evRevealNext();
+}
+function evRevealNext(){ showWeekEv(evI+1); }
+function showWeekEv(i){
+  evI=i;
+  if(i>=evQ.length){ closeWeekReveal(); return; }
+  const e=evQ[i], box=$('evShow'); if(!box) return;
+  const big=evIsBig(e), tone=evTone(e), dur=big?2500:1800;
+  const g=e.gid!=null?S.groups.find(x=>x.id===e.gid):null;
+  box.style.display='flex';
+  box.className='on tone-'+tone+(big?' big':'');
+  box.innerHTML=`<div class="ev-bg"></div><div class="ev-flash"></div>
+    <button type="button" class="ev-skip" id="evSkip">スキップ</button>
+    <div class="ev-card">
+      <div class="ev-cat">${e.icon||''} ${e.tag||''}　${i+1}/${evQ.length}</div>
+      <div class="ev-icon">${e.icon||'📰'}</div>
+      <div class="ev-head">${e.text}</div>
+      ${e.group?`<div class="ev-group">${g?gdot(g):''} ${e.group}</div>`:''}
+      ${evFxPills(e)}
+    </div>
+    <div class="ev-hint">タップ / Enter で次へ　Esc でスキップ</div>
+    <div class="ev-prog" id="evProg"></div>`;
+  if($('evSkip')) $('evSkip').onclick=ev=>{ ev.stopPropagation(); closeWeekReveal(); };
+  // restart slam/flash/shake
+  void box.offsetWidth;
+  box.classList.add('slam','flash');
+  if(big||tone==='enjo') box.classList.add('shake');
+  try{ AudioSys.eventSlam&&AudioSys.eventSlam(big); }catch(err){}
+  evLock=Date.now()+220;
+  const bar=$('evProg');
+  if(bar){ bar.style.transition='none'; bar.style.width='0'; void bar.offsetWidth; bar.style.transition=`width ${dur}ms linear`; bar.style.width='100%'; }
+  if(evTimer) clearTimeout(evTimer);
+  evTimer=setTimeout(()=>showWeekEv(i+1), dur);
+}
+function playWeekReveal(list){
+  closeWeekReveal();
+  evQ=(list||[]).slice();
+  if(!evQ.length) return;
+  document.body.classList.add('ev-play');
+  evBound=true;
+  document.addEventListener('keydown', onEvKey);
+  document.addEventListener('pointerup', onEvPtr);
+  // delay so the bNext click does not instantly advance the first card
+  evLock=Date.now()+350;
+  setTimeout(()=>showWeekEv(0), 40);
+}
+function weekSummaryHtml(){ return weekMoneyHtml(); }
 function renderPrep(){
   const V=VENUES[S.venue];
   let h=`<h2>準備フェーズ 第${S.week+1}週 / 4週</h2>
-  <p>アイドル達が出演権をかけて配信中。課金の<b>${STREAM_CUT*100}%</b>が主催の取り分（毎週入金）。煽りアイテムは残り<b class="warn">${S.ap}</b>回。</p>
+  <p class="flavor">出演権をかけた配信バトル中。課金の${STREAM_CUT*100}%が毎週入金。煽りアイテムは残り<b class="warn">${S.ap}</b>回。</p>
+  <h3>💰 今週の収支</h3>${weekMoneyHtml()}
+  <h3>📰 今週の出来事</h3>${weekEventsHtml()}
   <h3>📺 配信課金ランキング</h3>${rankTable(true)}
   <h3>🔥 煽りアイテム</h3><select id="tgt">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select>`;
   for(const it of ITEMS) h+=`<div class="card item"><div><b>${it.icon} ${it.name}</b> <span class="warn">${it.cost?yen(it.cost):'無料'}</span><br><span class="small">${it.desc}</span></div><button data-it="${it.id}" ${S.ap<=0||S.fund<it.cost?'disabled':''}>使う</button></div>`;
   h+=`<h3>⚙️ 運営設定</h3>
   <p>チケット価格: <b id="pv">${yen(S.price)}</b></p><input type="range" id="price" min="1000" max="12000" step="500" value="${S.price}">
   <p>警備レベル: <b id="sv">${SEC_LV[S.sec].name}</b> <span class="small" id="sd">${SEC_LV[S.sec].desc} / ${yen(S.sec*V.secCost)}</span></p><input type="range" id="sec" min="0" max="4" step="1" value="${S.sec}">
-  ${weekSummaryHtml()}
-  <h3>📰 今週の出来事</h3><div class="small">${S.weekLog.slice(-8).map(x=>`<div>${x}</div>`).join('')}</div>
+  <label id="fxSkipLbl"><input type="checkbox" id="fxSkip" ${skipFxOn()?'checked':''}> 演出を省略（今週の出来事を一枚ずつ出さない）</label>
   <button class="main" id="bNext">${S.week<3?'配信を1週間進める ▶':'最終集計してラインナップ確定 ▶'}</button>`;
   panel.innerHTML=h;
+  panel.scrollTop=0;
   $('price').oninput=e=>{S.price=+e.target.value;$('pv').textContent=yen(S.price);};
   $('sec').oninput=e=>{S.sec=+e.target.value;$('sv').textContent=SEC_LV[S.sec].name;$('sd').textContent=`${SEC_LV[S.sec].desc} / ${yen(S.sec*V.secCost)}`;scene3d.sync();};
+  if($('fxSkip')) $('fxSkip').onchange=e=>setSkipWeekAnim(e.target.checked);
   panel.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{useItem(b.dataset.it,+$('tgt').value);});
   $('bNext').onclick=advanceWeek;
 }
 function useItem(id,gid){
   const it=ITEMS.find(i=>i.id===id); if(S.ap<=0||S.fund<it.cost) return;
-  S.ap--;S.fund-=it.cost;S.itemCost+=it.cost;const g=S.groups.find(x=>x.id===gid);
+  S.ap--;S.fund-=it.cost;S.itemCost+=it.cost;S.weekSpend=(S.weekSpend||0)+it.cost;
+  const g=S.groups.find(x=>x.id===gid);
   const add=(x,v)=>S.pend[x.id]=(S.pend[x.id]||0)+v;
+  if(!g.flags) g.flags={};
   switch(id){
-    case 'sokuhou':S.globalBoost+=0.15;S.groups.forEach(x=>x.fatigue+=5);S.weekLog.push('📊 中間ランキング速報を発表。全グループの運営が目の色を変えた。');break;
-    case 'cheki':add(g,0.4);g.chekiPen+=0.15;S.weekLog.push(`📸 ${g.name}に「フェス限定チェキ券」解禁。ファンの財布が先に溶ける。`);break;
-    case 'boost':add(g,0.9);S.groups.forEach(x=>{if(x!==g)x.trust=clamp(x.trust-4,0,100);});S.weekLog.push(`💸 ${g.name}にだけポイント2倍タイム。他運営「は？」`);break;
-    case 'enjo':add(g,1.5);g.pop=clamp(g.pop+5,0,99);g.trust=clamp(g.trust-15,0,100);g.manner=clamp(g.manner-10,0,100);S.rep=clamp(S.rep-5,0,100);S.weekLog.push(`🔥 ${g.name}が他グループを名指しで煽る配信。主催公認の燃料投下で課金が爆発。`);break;
-    case 'sotsu':add(g,0.7);g.trust=clamp(g.trust-8,0,100);if(R()<0.3)g.sotsuLie=true;S.weekLog.push(`😢 ${g.name}「大事なお知らせがあるかも…」意味深配信。`);break;
-    case 'dm':add(g,0.5);g.trust=clamp(g.trust-20,0,100);S.weekLog.push(`📩 主催から${g.name}運営へ「あと30万ptでMAINですよ」DM。運営の目が死んだ。`);break;
-    case 'taikyu':add(g,0.8);g.fatigue+=30;S.weekLog.push(`🎤 ${g.name}が24時間耐久配信を敢行。喉が心配。`);break;
+    case 'sokuhou':
+      S.globalBoost+=0.15;S.groups.forEach(x=>x.fatigue+=5);
+      logWeek('item','中間ランキング速報を発表。全組の課金補正、疲労+5。',{icon:'📊',ptsMul:'+15%'});
+      break;
+    case 'cheki':
+      add(g,0.4);g.chekiPen+=0.15;
+      logWeek('item','フェス限定チェキ券を解禁（物販は先食い）。',{icon:'📸',gid:g.id,ptsMul:'+40%'});
+      break;
+    case 'boost':
+      add(g,0.9);S.groups.forEach(x=>{if(x!==g)x.trust=clamp(x.trust-4,0,100);});g.flags.boost=true;
+      logWeek('item','ポイント2倍タイム。他組の信用度-4。',{icon:'💸',gid:g.id,ptsMul:'+90%',trust:-4});
+      break;
+    case 'enjo':
+      add(g,1.5);g.pop=clamp(g.pop+5,0,99);g.trust=clamp(g.trust-15,0,100);g.manner=clamp(g.manner-10,0,100);S.rep=clamp(S.rep-5,0,100);g.flags.enjo=true;
+      logWeek('enjo','他グループを名指しで煽る配信（主催公認）。',{icon:'🔥',gid:g.id,ptsMul:'+150%',trust:-15,rep:-5});
+      break;
+    case 'sotsu':
+      add(g,0.7);g.trust=clamp(g.trust-8,0,100);if(R()<0.3)g.sotsuLie=true;g.flags.sotsu=true;
+      logWeek('item','「大事なお知らせがあるかも…」意味深配信。',{icon:'😢',gid:g.id,ptsMul:'+70%',trust:-8});
+      break;
+    case 'dm':
+      add(g,0.5);g.trust=clamp(g.trust-20,0,100);g.flags.dm=true;
+      logWeek('trust','主催から「あと○ptでMAIN」圧DM。',{icon:'📩',gid:g.id,ptsMul:'+50%',trust:-20});
+      break;
+    case 'taikyu':
+      add(g,0.8);g.fatigue+=30;g.flags.taikyu=true;
+      logWeek('item','24時間耐久配信を敢行。喉が心配。',{icon:'🎤',gid:g.id,ptsMul:'+80%'});
+      break;
   }
   render();
+}
+function snapshotWeekStats(){
+  const sorted=[...S.groups].sort((a,b)=>b.pts-a.pts);
+  S.groups.forEach(g=>{
+    const rank=sorted.findIndex(x=>x.id===g.id)+1;
+    g.lastWeekPts=g.weekPts[g.weekPts.length-1]||0;
+    g.lastTrustDelta=(g.trust-(g.trustAtWeekStart??g.trust));
+    g.prevRank=g._rankNow??null;
+    g._rankNow=rank;
+    g.trustAtWeekStart=g.trust;
+  });
 }
 function advanceWeek(){
   let total=0;
   for(const g of S.groups){
     const boost=1+(S.pend[g.id]||0)+S.globalBoost;
     let v=Math.pow(g.pop,1.5)*rnd(220,380)*boost*(1-g.fatigue/250)*(0.15+VENUES[S.venue].scale*0.35);
-    if(g.manner<35&&R()<0.25){v*=1.6;S.weekLog.push(`⚡ ${g.name}が自主的に他グループの悪口配信→炎上課金。素行-5`);g.manner=clamp(g.manner-5,0,100);}
-    if(R()<0.07){v*=1.8;S.weekLog.push(`😭 ${g.name}のメンバーが配信で号泣。太客が覚醒した。`);}
+    if(g.manner<35&&R()<0.25){
+      const before=v; v*=1.6;
+      logWeek('enjo','自主的に他グループの悪口配信→炎上課金。',{icon:'⚡',gid:g.id,pts:Math.round(v-before),trust:0});
+      g.manner=clamp(g.manner-5,0,100);
+      if(!g.flags)g.flags={}; g.flags.enjo=true;
+    }
+    if(R()<0.07){
+      const before=v; v*=1.8;
+      logWeek('buzz','メンバーが配信で号泣。太客が覚醒した。',{icon:'😭',gid:g.id,pts:Math.round(v-before)});
+      if(!g.flags)g.flags={}; g.flags.cry=true;
+    }
     v=Math.round(v);g.pts+=v;g.weekPts.push(v);total+=v;g.fatigue=Math.max(0,g.fatigue-5);
   }
-  if(R()<0.4){const g=pick(S.groups);g.trust=clamp(g.trust-10,0,100);S.weekLog.push(`📅 ${g.name}、別フェスと日程を天秤にかけているという噂。信用度-10`);}
+  if(R()<0.4){
+    const g=pick(S.groups);g.trust=clamp(g.trust-10,0,100);
+    logWeek('trust','別フェスと日程を天秤にかけているという噂。',{icon:'📅',gid:g.id,trust:-10});
+    if(!g.flags)g.flags={}; g.flags.rumor=true;
+  }
   const cut=Math.round(total*STREAM_CUT);S.fund+=cut;S.streamIncome+=cut;
-  S.weekLog.push(`💰 第${S.week+1}週の総課金 ${yen(total)} → 主催取り分 ${yen(cut)} 入金`);
+  logWeek('income',`総課金 ${yen(total)} のうち主催取り分が入金。`,{icon:'💰',pts:total,fund:cut});
   const topW=[...S.groups].sort((a,b)=>(b.weekPts[b.weekPts.length-1]||0)-(a.weekPts[a.weekPts.length-1]||0))[0];
-  (S.weekReports=S.weekReports||[]).push({week:S.week+1,total,cut,top:topW?topW.name:'—',topPts:topW?topW.weekPts[topW.weekPts.length-1]:0});
-  S.pend={};S.globalBoost=0;S.week++;S.ap=3;
+  const spend=S.weekSpend||0;
+  snapshotWeekStats();
+  const first=[...S.groups].sort((a,b)=>b.pts-a.pts)[0];
+  if(first && first._rankNow===1 && first.prevRank!==1){
+    logWeek('rank', first.prevRank==null?'課金ランキング首位に立った！':'課金ランキング1位に浮上！',{icon:'👑',gid:first.id,big:true});
+  }
+  (S.weekReports=S.weekReports||[]).push({week:S.week+1,total,cut,spend,fund:S.fund,top:topW?topW.name:'—',topPts:topW?topW.weekPts[topW.weekPts.length-1]:0});
+  (S.fundHist=S.fundHist||[]).push({w:S.week+1,fund:S.fund});
+  const recap=(S.weekEvents||[]).filter(e=>e.week===S.week+1);
+  S.pend={};S.globalBoost=0;S.weekSpend=0;S.week++;S.ap=3;
   if(S.week>=4){buildLineup();S.phase='lineup';}
   render();
+  if(!skipFxOn() && recap.length) playWeekReveal(recap);
 }
 function buildLineup(){
   const V=VENUES[S.venue];const sorted=[...S.groups].sort((a,b)=>b.pts-a.pts);
@@ -745,11 +1090,25 @@ function ttHtml(){
 }
 function renderLineup(){
   const V=VENUES[S.venue];
-  panel.innerHTML=`<h2>ラインナップ確定！</h2><p>課金ランキング順に、MAIN→SUB→サテライトの順で上位から配置。各ステージ最上位が最後（トリ）、最下位は朝イチ。</p>
+  const subs=S.subs||[];
+  panel.innerHTML=`<h2>ラインナップ確定！</h2>
+  <p class="flavor">課金順に MAIN→SUB→サテライトへ。各ステージ最上位が最後（トリ）、最下位は朝イチ。</p>
+  <h3>💰 4週間の収支</h3>${weekMoneyHtml()}
+  <h3>📺 最終課金ランキング</h3>${rankTable(false)}
+  <h3>🗓️ タイムテーブル</h3>
   <div id="tt">${ttHtml()}</div>
-  <h3>🎫 チケット販売結果</h3><p>販売 <b>${S.sold}</b> / ${V.cap}枚 × ${yen(S.price)} = <b class="warn">${yen(S.sold*S.price)}</b></p>
-  <p class="small">補欠(圏外): ${S.subs.map(g=>g.name).join('、')||'なし'}</p>
+  <h3>🎫 チケット販売</h3>
+  <div class="kpi-grid tight">
+    <div class="kpi"><div class="k">販売</div><div class="v">${S.sold}<span style="font-size:14px">枚</span></div><div class="sub">キャパ ${V.cap}枚</div></div>
+    <div class="kpi warn"><div class="k">単価</div><div class="v" style="font-size:18px">${yen(S.price)}</div></div>
+    <div class="kpi plus"><div class="k">売上</div><div class="v">${yen(S.sold*S.price)}</div></div>
+  </div>
+  <h3>補欠（圏外）</h3>
+  ${subs.length?`<div class="tbl-wrap evts"><table class="etbl"><tr><th>#</th><th>グループ</th><th>累計課金</th><th>信用度</th></tr>
+    ${subs.map((g,i)=>`<tr><td data-l="#">${VENUES[S.venue].slots+i+1}</td><td data-l="グループ">${gdot(g)}${g.name}</td><td data-l="累計">${yen(g.pts)}</td><td data-l="信用度">${statCell(g.trust)}</td></tr>`).join('')}
+  </table></div>`:'<p class="flavor">補欠はいません。</p>'}
   <button class="main" id="bEve">前日へ（収支チェック）▶</button>`;
+  panel.scrollTop=0;
   $('bEve').onclick=()=>{S.phase='eve';S.draft=null;render();};
 }
 
@@ -950,14 +1309,33 @@ function bindFeeEditor(editable){
   bindOverrideInputs();
 }
 
+function eveEventsHtml(){
+  const evs=S.eveEvents||[];
+  if(!evs.length) return '';
+  const rows=evs.map(e=>`<tr>
+    <td data-l="種別"><span class="cat-tag ${e.cls||''}">${e.icon||''} ${e.tag||''}</span></td>
+    <td data-l="グループ">${e.group||'—'}</td>
+    <td data-l="内容">${e.text}</td>
+    <td data-l="課金">${ptsCell(e)}</td>
+    <td data-l="信用度">${signedNum(e.trust||0,false)}</td>
+    <td data-l="評判">${signedNum(e.rep||0,false)}</td>
+  </tr>`).join('');
+  return `<h3>📣 通知の結果</h3>
+  <div class="tbl-wrap evts"><table class="etbl"><tr><th>種別</th><th>グループ</th><th>内容</th><th>課金</th><th>信用度</th><th>評判</th></tr>${rows}</table></div>`;
+}
 function renderEve(){
   const V=VENUES[S.venue];ensureDraft();const P=projection();
   const lineup=S.groups.filter(g=>g.inLineup);
   let h=`<h2>前日：最終収支チェック</h2>
-  <p>ここまでの実績（配信取り分 − 会場費 − アイテム代）: <b class="${P.already<0?'bad':'good'}">${yen(P.already)}</b></p>
-  <table><tr><td>チケット売上</td><td>${yen(P.ticket)}</td></tr><tr><td>物販手数料（見込）</td><td id="projFee">${yen(P.merchFee)}</td></tr>
+  <div class="kpi-grid tight">
+    <div class="kpi ${P.already<0?'minus':'plus'}"><div class="k">ここまでの実績</div><div class="v">${yen(P.already)}</div><div class="sub">配信取り分 − 会場費 − アイテム代</div></div>
+    <div class="kpi ${P.net<0?'minus':'plus'}"><div class="k">当日収支見込</div><div class="v">${yen(P.net)}</div></div>
+    <div class="kpi ${P.net+P.already<0?'minus':'plus'}"><div class="k">通算見込</div><div class="v">${yen(P.net+P.already)}</div></div>
+  </div>
+  <div class="tbl-wrap"><table><tr><td>チケット売上</td><td class="good">${yen(P.ticket)}</td></tr><tr><td>物販手数料（見込）</td><td class="good" id="projFee">${yen(P.merchFee)}</td></tr>
   <tr><td>ギャラ</td><td class="bad">-${yen(P.gala)}</td></tr><tr><td>警備費 (${SEC_LV[S.sec].name})</td><td class="bad">-${yen(P.sec)}</td></tr>
-  <tr><th>当日収支見込</th><th id="projNet" class="${P.net+P.already<0?'bad':'good'}">${yen(P.net)}（通算 ${yen(P.net+P.already)}）</th></tr></table>
+  <tr><th>当日収支見込</th><th id="projNet" class="${P.net+P.already<0?'bad':'good'}">${yen(P.net)}（通算 ${yen(P.net+P.already)}）</th></tr></table></div>
+  ${S.feeAnnounced?eveEventsHtml():''}
   <p class="bad" id="deficitWarn" style="display:${P.net+P.already<0&&!S.feeAnnounced?'block':'none'}"><b>⚠ 課金が足りません！赤字見込みです。</b>物販手数料を上げますか？％でも、1組あたりの定額（円）でも設定できます。</p>
   <h3>💴 物販手数料（主催取り分）</h3>
   ${feeEditorHtml(!S.feeAnnounced)}
@@ -991,12 +1369,18 @@ const CANCEL_MSG=['「手数料、聞いてないです」と運営がXで暴露
 function announceFee(){
   commitDraft();S.feeAnnounced=true;
   const msgs=[];
+  const evs=[];
+  const pushEv=(cat,text,ex={})=>{
+    const meta=WEEK_CATS[cat]||WEEK_CATS.trouble;
+    evs.push({cat,icon:ex.icon||meta.icon,tag:meta.tag,cls:meta.cls,group:ex.group||'',text,pts:ex.pts||0,trust:ex.trust||0,rep:ex.rep||0});
+    msgs.push(`${ex.icon||meta.icon} ${ex.group?ex.group+'：':''}${text}`);
+  };
   for(const g of S.groups.filter(g=>g.inLineup)){
     g.announcedRate=effectiveRate(g);
     if(R()<cancelProb(g)){
       g.canceled=true;const sl=S.slots.find(s=>s.g===g.id);sl.fill='empty';
-      msgs.push(`🙅 ${g.name}: ${pick(CANCEL_MSG)}`);
-      const live=S.groups.filter(x=>x.inLineup&&!x.canceled);
+      const why=pick(CANCEL_MSG);
+      pushEv('trouble',why,{icon:'🙅',group:g.name});
       const den=S.groups.filter(x=>x.inLineup).reduce((a,x)=>a+Math.pow(x.pop,1.2),0)||1;
       const ref=Math.round(S.sold*(Math.pow(g.pop,1.2)/den)*0.5);S.refund+=ref;
     }
@@ -1008,13 +1392,13 @@ function announceFee(){
     const d=clamp(Math.round((avg-0.3)*30+(over?8:0)),1,25);
     S.rep=clamp(S.rep-d,0,100);
     const why=over?`「物販より高い手数料（${feeLabelShort()}）を請求された」と出演者が投稿`:`「前日に手数料${feeLabelShort()}の案内が来て震えてます」と出演者が投稿`;
-    msgs.push(`📉 ${why}。評判-${d}`);
+    pushEv('trust',why,{icon:'📉',rep:-d});
   }
-  if(!msgs.length)msgs.push('✅ 全組が手数料を（しぶしぶ）了承。');
-  if(S.refund)msgs.push(`🎫 出演キャンセルによる返金対応: ${S.refund}枚`);
+  if(!evs.length) pushEv('announce','全組が手数料を（しぶしぶ）了承。',{icon:'✅'});
+  if(S.refund) pushEv('income',`出演キャンセルによる返金対応 ${S.refund}枚。`,{icon:'🎫'});
+  S.eveEvents=evs;
   S.eveMsgs=msgs;toast(msgs[0]);
-  S.weekLog=msgs;S.draft=null;render();
-  panel.insertAdjacentHTML('afterbegin',`<div class="card">${msgs.map(m=>`<div>${m}</div>`).join('')}</div>`);
+  S.draft=null;render();
 }
 function fillHole(i,mode){
   const sl=S.slots[i];
@@ -1836,7 +2220,7 @@ S={fest:1,fund:5000000,rep:50,history:[],phase:'title',groups:[],slots:[]};
 bindChrome();
 render();
 applyLayout();
-window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,expectedMerchBase,forceAkireEvents,enterFullscreen,isMobileLayout,AudioSys};
+window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,expectedMerchBase,forceAkireEvents,enterFullscreen,isMobileLayout,AudioSys,setSkipWeekAnim,skipFxOn,playWeekReveal,closeWeekReveal};
 </script>
 </body>
 </html>

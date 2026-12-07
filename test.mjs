@@ -5,8 +5,9 @@ const errsOf = (page, bag) => {
   page.on('console', m => { if (m.type() === 'error') bag.push('console: ' + m.text()); });
 };
 
-async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec='1', midAkire=false, shot=null, mobile=false } = {}) {
+async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec='1', midAkire=false, shot=null, mobile=false, weekShot=null } = {}) {
   await page.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { try { localStorage.setItem('ifs-skipfx', '1'); } catch (e) {} });
   await page.waitForTimeout(2200);
   await page.click('#bStart');
   await page.click(`[data-v="${venue}"]`);
@@ -15,7 +16,43 @@ async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec
       const b = await page.$(`[data-it="${it}"]:not([disabled])`);
       if (b) { await page.selectOption('#tgt', { index: w % 3 }); await page.click(`[data-it="${it}"]:not([disabled])`); }
     }
-    await page.click('#bNext');
+    if (weekShot && w === 1) {
+      await page.evaluate(() => { try { localStorage.setItem('ifs-skipfx', '0'); } catch (e) {} });
+      await page.click('#bNext');
+      await page.waitForSelector('#evShow.on', { timeout: 4000 });
+      await page.waitForTimeout(480);
+      await page.screenshot({ path: 'screenshot-event.png', fullPage: false });
+      const skipBtn = await page.$('#evSkip');
+      if (skipBtn) await skipBtn.click();
+      else await page.evaluate(() => __game.closeWeekReveal && __game.closeWeekReveal());
+      await page.waitForFunction(() => !document.querySelector('#evShow.on'), { timeout: 3000 });
+      await page.evaluate(() => {
+        try { localStorage.setItem('ifs-skipfx', '1'); } catch (e) {}
+        const p = document.querySelector('#panel');
+        if (p) p.scrollTop = 0;
+      });
+      await page.waitForTimeout(250);
+      const ui = await page.evaluate(() => {
+        const t = document.querySelector('#panel')?.innerText || '';
+        return {
+          events: !!document.querySelector('.etbl'),
+          rank: !!document.querySelector('.rtbl'),
+          money: /主催取り分/.test(t),
+          evTitle: /今週の出来事/.test(t),
+          prepUi: document.body.classList.contains('prep-ui'),
+          cats: /煽りアイテム|炎上|主催収入/.test(t),
+          spark: !!document.querySelector('svg.spark'),
+          overlayOff: !document.querySelector('#evShow.on'),
+        };
+      });
+      console.log('week-ui', JSON.stringify(ui));
+      if (!ui.events || !ui.rank || !ui.money || !ui.evTitle || !ui.prepUi || !ui.spark || !ui.overlayOff) {
+        throw new Error('week dashboard missing: ' + JSON.stringify(ui));
+      }
+      await page.screenshot({ path: weekShot, fullPage: false });
+    } else {
+      await page.click('#bNext');
+    }
   }
   await page.click('#bEve');
   await page.waitForSelector('#fmPct, #fmYen');
@@ -168,7 +205,7 @@ const deskErrs = [];
 const desk = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 errsOf(desk, deskErrs);
 console.log('=== DESKTOP ===');
-await playThrough(desk, { venue: 'hall', feeVal: '25', sec: '1', shot: 'screenshot.png' });
+await playThrough(desk, { venue: 'hall', feeVal: '25', sec: '1', shot: 'screenshot.png', weekShot: 'screenshot-week.png' });
 // second desktop: force akire events mid-day
 console.log('=== AKIRE ===');
 const akireErrs = [];
