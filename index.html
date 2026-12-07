@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>課金フェス運営シミュレーター 〜推しは金で買え〜</title>
+<style>
+:root{--pink:#ff3fa4;--cyan:#3ff0ff;--yel:#ffe14d;--bg:rgba(14,8,28,.9);--red:#ff4040}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#07040f;color:#f3eaff;font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic",sans-serif}
+#c3d{position:fixed;inset:0}
+#top{position:fixed;top:0;left:0;right:0;height:44px;display:flex;align-items:center;gap:18px;padding:0 14px;background:linear-gradient(90deg,#2a0b3d,#140826 60%,#06283a);border-bottom:2px solid var(--pink);z-index:5;font-size:14px}
+#top b{color:var(--yel)} #top .logo{font-weight:900;color:var(--pink);letter-spacing:1px;font-size:16px}
+#panel{position:fixed;top:54px;left:10px;width:470px;max-height:calc(100% - 64px);overflow:auto;background:var(--bg);border:1px solid #5a2d80;border-radius:12px;padding:14px 16px;z-index:4;box-shadow:0 0 24px rgba(255,63,164,.25)}
+#panel h2{margin:4px 0 8px;font-size:19px;color:var(--pink)} #panel h3{margin:12px 0 6px;font-size:15px;color:var(--cyan)}
+#panel p{margin:6px 0;line-height:1.55;font-size:13.5px}
+.small{font-size:12px;opacity:.8}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;background:#3a1d5c;color:#fff;margin:3px 2px}
+button:hover{filter:brightness(1.25)} button:disabled{opacity:.35;cursor:not-allowed}
+button.main{background:linear-gradient(90deg,var(--pink),#9b3dff);font-size:15px;padding:11px 16px}
+button.danger{background:#a0142c} button.sel{outline:2px solid var(--yel)}
+table{width:100%;border-collapse:collapse;font-size:12.5px} td,th{padding:3px 4px;border-bottom:1px solid #33204a;text-align:left} th{color:var(--cyan);font-weight:700}
+.bar{height:7px;background:#2b1840;border-radius:4px;overflow:hidden} .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--yel))}
+.card{border:1px solid #4a2a6a;border-radius:9px;padding:8px 10px;margin:6px 0;background:rgba(60,20,90,.35)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:#552a77;margin-left:4px}
+.bad{color:#ff6b6b} .good{color:#7dffb0} .warn{color:var(--yel)}
+select,input[type=range]{font-family:inherit;width:100%} select{background:#24123a;color:#fff;border:1px solid #6a3d90;border-radius:6px;padding:5px}
+input[type=number],.nin{font-family:inherit;background:#24123a;color:#fff;border:1px solid #6a3d90;border-radius:6px;padding:5px 8px;width:148px}
+#feeSticky{position:sticky;top:-6px;background:rgba(14,8,28,.97);z-index:2;padding:6px 0 8px;border-bottom:1px solid #5a2d80}
+.modes{display:flex;gap:4px;margin:6px 0}.modes button.sel{outline:2px solid var(--yel);background:#6a2a90}
+.feegrid{font-size:11.5px}.feegrid tr.over{background:rgba(160,20,44,.35)}.feegrid input[type=number]{width:86px;padding:2px 4px;font-size:12px}
+
+#log{position:fixed;right:10px;bottom:10px;width:380px;height:300px;overflow:auto;background:var(--bg);border:1px solid #5a2d80;border-radius:12px;padding:8px 10px;font-size:12.5px;z-index:4;display:none}
+#log div{padding:2px 0;border-bottom:1px dashed #2f1d44} #log .ev-bad{color:#ff6b6b} #log .ev-ok{color:#8fd3ff} #log .ev-big{color:#fff;background:#a0142c;padding:3px 5px;border-radius:5px} #log .ev-good{color:#7dffb0}
+#hud{position:fixed;right:10px;top:54px;width:380px;background:var(--bg);border:1px solid #5a2d80;border-radius:12px;padding:10px 12px;z-index:4;display:none;font-size:13px}
+#hud .row{display:flex;justify-content:space-between;margin:3px 0}
+#tt{font-size:11.5px} #tt .live{color:var(--yel);font-weight:700} #tt .done{opacity:.45} #tt .hole{color:#ff6b6b}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#a0142c;color:#fff;padding:10px 18px;border-radius:10px;font-weight:900;z-index:9;display:none;font-size:15px;box-shadow:0 0 20px #f00}
+.big{font-size:42px;font-weight:900;color:var(--yel);text-align:center;margin:6px 0}
+.sliderval{font-size:22px;font-weight:900;color:var(--yel)}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="c3d"></div>
+<div id="top"><span class="logo">★課金フェス運営シミュレーター</span><span>第<b id="tFest">1</b>回</span><span>資金 <b id="tFund">-</b></span><span>評判 <b id="tRep">-</b></span><span id="tPhase" style="margin-left:auto;color:var(--cyan)"></span></div>
+<div id="panel"></div>
+<div id="hud"></div>
+<div id="log"></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============ utility ============
+const R = Math.random;
+const rnd=(a,b)=>a+R()*(b-a), rint=(a,b)=>Math.floor(rnd(a,b+1)), pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const yen=v=>(v<0?'-':'')+'¥'+Math.round(Math.abs(v)).toLocaleString('ja-JP');
+const hm=m=>`${Math.floor(m/60)}:${String(Math.floor(m%60)).padStart(2,'0')}`;
+const $=id=>document.getElementById(id);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+// ============ data ============
+const VENUES={
+  live:{name:'地下ライブハウス「B2F」',cap:300,stages:1,slots:6,cost:250000,secCost:30000,scale:0.3,dem:0.3,desc:'転換込み15分、物販は通路。全ての伝説はここから。'},
+  hall:{name:'湾岸ホール「Zep風」',cap:1500,stages:2,slots:10,cost:2600000,secCost:140000,scale:1,dem:0.9,desc:'2ステージ+物販ホール。中堅主催の登竜門。'},
+  outdoor:{name:'お台場っぽい埋立地 野外',cap:6000,stages:3,slots:15,cost:11000000,secCost:480000,scale:3,dem:2.2,desc:'3ステージの夏フェス。当たれば天国、外せば夜逃げ。'}
+};
+const STAGE_NAMES=['MAIN STAGE','SUB STAGE','SATELLITE STAGE'];
+const STAGE_DUR=[25,20,15], TORI_DUR=35, CHANGE=5, DAY_START=11*60;
+const SEC_LV=[
+  {name:'Lv0 なし',desc:'主催者が一人で「押さないでくださ〜い」',eff:0},
+  {name:'Lv1 バイト数名',desc:'スマホ見てる',eff:0.3},
+  {name:'Lv2 普通',desc:'最低限の柵とスタッフ',eff:0.55},
+  {name:'Lv3 警備会社',desc:'剥がしも最前管理もにらみが効く',eff:0.78},
+  {name:'Lv4 鉄壁',desc:'空港並みの手荷物検査。客は少し窮屈',eff:0.92}
+];
+const GUARDS_PER_LV=[0,3,6,10,15];
+const NAMES=['完全無欠☆シンドローム','地下100階のシンデレラ','推し活は義務です。','irregular∞CHEKI','眠れない夜のプロテイン','令和最後の正統派','爆音少女隊ノイズ','課金はやめられない','あの頃のメロンパン','KAKUSEI GIRLS','ピンチケ撲滅委員会','全力疾走アクセル少女','限界集落アイドル部','ぱんぷきん☆ぱっしょん','NEO湾岸系','月曜日が来なければ','サブスク解約できない','物販だけは一流','転換15分','ぜんぶ嘘だよ。','終電逃しガールズ','秒で売り切れ','ざんねん天使','整理番号は001','もぐもぐ倶楽部','反省文ガールズ'];
+const TAGS=['正統派','楽曲派','爆音系','王道','コンセプト系','メン地下風','ゆるふわ','地下の帝王','元・大手','結成3日'];
+const COLORS=[0xff3fa4,0x3ff0ff,0xffe14d,0x7dff6b,0xb46bff,0xff8a3d,0xff5b5b,0x5b8dff,0x5bffcf,0xff9be0,0xd4ff4d,0xffffff,0xc08040,0x40c0c0,0xe040ff,0x80ff40];
+
+const ITEMS=[
+  {id:'sokuhou',icon:'📊',name:'ランキング速報',cost:20000,target:false,desc:'全グループの課金+15%（焦り）。全員の疲労+5',},
+  {id:'cheki',icon:'📸',name:'限定チェキ券',cost:50000,target:true,desc:'対象の課金+40%。当日の物販は-15%（先食い）'},
+  {id:'boost',icon:'💸',name:'投げ銭ブースト(pt2倍タイム)',cost:100000,target:true,desc:'対象の課金+90%。他グループの信用度-4（えこひいき）'},
+  {id:'enjo',icon:'🔥',name:'炎上商法',cost:0,target:true,desc:'対象の課金+150%・人気+5。対象の信用度-15・素行-10、主催の評判-5'},
+  {id:'sotsu',icon:'😢',name:'卒業匂わせ配信',cost:10000,target:true,desc:'対象の課金+70%。信用度-8。当日30%で嘘がバレて評判-5'},
+  {id:'dm',icon:'📩',name:'運営の「あと○pt」圧DM',cost:0,target:true,desc:'対象の課金+50%。対象の信用度-20（ドタキャン率↑）'},
+  {id:'taikyu',icon:'🎤',name:'24時間耐久配信',cost:30000,target:true,desc:'対象の課金+80%。疲労+30（当日の体調不良リスク）'}
+];
+const STREAM_CUT=0.25;
+
+// ============ state ============
+let S=null;
+function newGame(){
+  S={fest:1,fund:5000000,rep:50,history:[]};
+  startFest();
+}
+function startFest(){
+  Object.assign(S,{phase:'venue',venue:null,price:3500,sec:2,week:0,ap:3,groups:[],lineup:[],slots:[],fee:0.1,feeMode:'pct',feeYen:null,draft:null,feeChanges:0,
+    itemCost:0,streamIncome:0,weekLog:[],pend:{},globalBoost:0,refund:0,feeAnnounced:false,secExtraCost:0,rumors:[]});
+  render();
+}
+function genGroups(n){
+  const names=shuffle(NAMES.slice()).slice(0,n), cols=shuffle(COLORS.slice());
+  return names.map((name,i)=>{
+    const pop=Math.round(clamp(rnd(15,95)*(0.7+S.rep/170),10,99));
+    let manner=rint(10,95); if(R()<0.25) manner=rint(8,35);
+    return {id:i,name,color:cols[i%cols.length],members:rint(3,6),pop,trust:rint(25,95),manner,tag:pick(TAGS),
+      pts:0,weekPts:[],fatigue:0,chekiPen:0,sotsuLie:false,canceled:false,inLineup:false,merch:0,merchMul:1,feeEvade:0,perf:0,stageLabel:'',slotIdx:-1};
+  });
+}
+
+// ============ UI ============
+const panel=$('panel');
+function topbar(){
+  $('tFest').textContent=S.fest;$('tFund').textContent=yen(S.fund);$('tFund').style.color=S.fund<0?'#ff6b6b':'';
+  $('tRep').textContent=Math.round(S.rep);
+  $('tPhase').textContent={venue:'① 会場決定',prep:`② 準備フェーズ 第${S.week+1}/4週`,lineup:'③ ラインナップ確定',eve:'④ 前日：物販手数料',day:'⑤ フェス当日',result:'⑥ 結果発表',over:'GAME OVER',title:''}[S.phase]||'';
+}
+function render(){
+  topbar();
+  $('hud').style.display=S.phase==='day'?'block':'none';
+  $('log').style.display=(S.phase==='day'||S.phase==='result')?'block':'none';
+  ({venue:renderVenue,prep:renderPrep,lineup:renderLineup,eve:renderEve,day:renderDayPanel,result:renderResult,over:renderOver,title:renderTitle})[S.phase]();
+  scene3d.sync();
+}
+function renderTitle(){
+  panel.innerHTML=`<h2>課金フェス運営シミュレーター</h2>
+  <p>あなたは弱小イベンター。アイドルフェスを開催し、<b>黒字</b>と<b>評判</b>を両立せよ。</p>
+  <div class="card"><b>① 配信課金で出演順が決まる</b><br><span class="small">4週間の配信バトル。課金ポイント上位ほどMAINステージ・長い持ち時間・トリへ。主催は「煽りアイテム」で課金を加速できる（副作用あり）。</span></div>
+  <div class="card"><b>② 前日の物販手数料</b><br><span class="small">赤字見込みなら直前でも、％でも「1組あたり○円」の定額でも手数料を上げられる（グループ別の上書きも可）。信用度の低いグループは「聞いてないです」と直前キャンセル。当日の途中変更もできるが、反発はより大きい。</span></div>
+  <div class="card"><b>③ 警備は予算次第</b><br><span class="small">ケチると客と一部グループが無法地帯でやりたい放題。事故が起きれば賠償と炎上。</span></div>
+  <p class="small">※フィクションです。実在の団体・人物とは関係ありません。</p>
+  <button class="main" id="bStart">フェスを企画する</button>`;
+  $('bStart').onclick=newGame;
+}
+function renderVenue(){
+  let h=`<h2>第${S.fest}回 フェス企画会議</h2><p>まずは会場を押さえる（3ヶ月前）。会場費は即支払い。資金の40%以上がないと押さえられません。</p>`;
+  for(const [k,v] of Object.entries(VENUES)){
+    const ok=S.fund>=v.cost*0.4;
+    h+=`<div class="card"><div class="item"><div><b>${v.name}</b><br><span class="small">キャパ${v.cap}人 / ${v.stages}ステージ / 出演${v.slots}枠<br>会場費 ${yen(v.cost)} ・警備単価 ${yen(v.secCost)}/Lv<br>${v.desc}</span></div>
+    <button ${ok?'':'disabled'} data-v="${k}">ここにする</button></div></div>`;
+  }
+  panel.innerHTML=h;
+  panel.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    S.venue=b.dataset.v;const V=VENUES[S.venue];S.fund-=V.cost;
+    S.groups=genGroups(Math.round(V.slots*1.4)+2);S.phase='prep';S.week=0;S.ap=3;
+    S.weekLog=[`📢 第${S.fest}回フェス開催決定！ ${S.groups.length}組がエントリー。出演枠は${V.slots}枠、配信課金ランキングで決まります。`];
+    scene3d.build();render();
+  });
+}
+function statCell(v){const c=v>=65?'good':v<40?'bad':'';return `<span class="${c}">${v}</span>`;}
+function rankTable(showPend){
+  const g=[...S.groups].sort((a,b)=>b.pts-a.pts), max=Math.max(1,g[0].pts), slots=VENUES[S.venue].slots;
+  let h=`<table><tr><th>#</th><th>グループ</th><th>課金pt</th><th>人気</th><th>信用</th><th>素行</th></tr>`;
+  g.forEach((x,i)=>{
+    const pend=(S.pend[x.id]||0);
+    h+=`<tr style="${i===slots?'border-top:2px dashed #ff3fa4':''}"><td>${i+1}</td><td><span style="color:#${x.color.toString(16).padStart(6,'0')}">■</span>${x.name}<span class="tag">${x.tag}</span>${showPend&&pend?` <span class="warn">↑${Math.round(pend*100)}%</span>`:''}${x.fatigue>=40?' <span class="bad">疲</span>':''}
+    <div class="bar"><i style="width:${x.pts/max*100}%"></i></div></td><td>${Math.round(x.pts/1000)}k</td><td>${x.pop}</td><td>${statCell(x.trust)}</td><td>${statCell(x.manner)}</td></tr>`;
+  });
+  return h+`</table><p class="small">点線より上が出演圏内。1位=MAINトリ。素行が低い(赤)グループは当日暴れがち。</p>`;
+}
+function renderPrep(){
+  const V=VENUES[S.venue];
+  let h=`<h2>準備フェーズ 第${S.week+1}週 / 4週</h2>
+  <p>アイドル達が出演権をかけて配信中。課金の<b>${STREAM_CUT*100}%</b>が主催の取り分（毎週入金）。煽りアイテムは残り<b class="warn">${S.ap}</b>回。</p>
+  <h3>📺 配信課金ランキング</h3>${rankTable(true)}
+  <h3>🔥 煽りアイテム</h3><select id="tgt">${S.groups.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select>`;
+  for(const it of ITEMS) h+=`<div class="card item"><div><b>${it.icon} ${it.name}</b> <span class="warn">${it.cost?yen(it.cost):'無料'}</span><br><span class="small">${it.desc}</span></div><button data-it="${it.id}" ${S.ap<=0||S.fund<it.cost?'disabled':''}>使う</button></div>`;
+  h+=`<h3>⚙️ 運営設定</h3>
+  <p>チケット価格: <b id="pv">${yen(S.price)}</b></p><input type="range" id="price" min="1000" max="12000" step="500" value="${S.price}">
+  <p>警備レベル: <b id="sv">${SEC_LV[S.sec].name}</b> <span class="small" id="sd">${SEC_LV[S.sec].desc} / ${yen(S.sec*V.secCost)}</span></p><input type="range" id="sec" min="0" max="4" step="1" value="${S.sec}">
+  <h3>📰 今週の出来事</h3><div class="small">${S.weekLog.slice(-8).map(x=>`<div>${x}</div>`).join('')}</div>
+  <button class="main" id="bNext">${S.week<3?'配信を1週間進める ▶':'最終集計してラインナップ確定 ▶'}</button>`;
+  panel.innerHTML=h;
+  $('price').oninput=e=>{S.price=+e.target.value;$('pv').textContent=yen(S.price);};
+  $('sec').oninput=e=>{S.sec=+e.target.value;$('sv').textContent=SEC_LV[S.sec].name;$('sd').textContent=`${SEC_LV[S.sec].desc} / ${yen(S.sec*V.secCost)}`;scene3d.sync();};
+  panel.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{useItem(b.dataset.it,+$('tgt').value);});
+  $('bNext').onclick=advanceWeek;
+}
+function useItem(id,gid){
+  const it=ITEMS.find(i=>i.id===id); if(S.ap<=0||S.fund<it.cost) return;
+  S.ap--;S.fund-=it.cost;S.itemCost+=it.cost;const g=S.groups.find(x=>x.id===gid);
+  const add=(x,v)=>S.pend[x.id]=(S.pend[x.id]||0)+v;
+  switch(id){
+    case 'sokuhou':S.globalBoost+=0.15;S.groups.forEach(x=>x.fatigue+=5);S.weekLog.push('📊 中間ランキング速報を発表。全グループの運営が目の色を変えた。');break;
+    case 'cheki':add(g,0.4);g.chekiPen+=0.15;S.weekLog.push(`📸 ${g.name}に「フェス限定チェキ券」解禁。ファンの財布が先に溶ける。`);break;
+    case 'boost':add(g,0.9);S.groups.forEach(x=>{if(x!==g)x.trust=clamp(x.trust-4,0,100);});S.weekLog.push(`💸 ${g.name}にだけポイント2倍タイム。他運営「は？」`);break;
+    case 'enjo':add(g,1.5);g.pop=clamp(g.pop+5,0,99);g.trust=clamp(g.trust-15,0,100);g.manner=clamp(g.manner-10,0,100);S.rep=clamp(S.rep-5,0,100);S.weekLog.push(`🔥 ${g.name}が他グループを名指しで煽る配信。主催公認の燃料投下で課金が爆発。`);break;
+    case 'sotsu':add(g,0.7);g.trust=clamp(g.trust-8,0,100);if(R()<0.3)g.sotsuLie=true;S.weekLog.push(`😢 ${g.name}「大事なお知らせがあるかも…」意味深配信。`);break;
+    case 'dm':add(g,0.5);g.trust=clamp(g.trust-20,0,100);S.weekLog.push(`📩 主催から${g.name}運営へ「あと30万ptでMAINですよ」DM。運営の目が死んだ。`);break;
+    case 'taikyu':add(g,0.8);g.fatigue+=30;S.weekLog.push(`🎤 ${g.name}が24時間耐久配信を敢行。喉が心配。`);break;
+  }
+  render();
+}
+function advanceWeek(){
+  let total=0;
+  for(const g of S.groups){
+    const boost=1+(S.pend[g.id]||0)+S.globalBoost;
+    let v=Math.pow(g.pop,1.5)*rnd(220,380)*boost*(1-g.fatigue/250)*(0.15+VENUES[S.venue].scale*0.35);
+    if(g.manner<35&&R()<0.25){v*=1.6;S.weekLog.push(`⚡ ${g.name}が自主的に他グループの悪口配信→炎上課金。素行-5`);g.manner=clamp(g.manner-5,0,100);}
+    if(R()<0.07){v*=1.8;S.weekLog.push(`😭 ${g.name}のメンバーが配信で号泣。太客が覚醒した。`);}
+    v=Math.round(v);g.pts+=v;g.weekPts.push(v);total+=v;g.fatigue=Math.max(0,g.fatigue-5);
+  }
+  if(R()<0.4){const g=pick(S.groups);g.trust=clamp(g.trust-10,0,100);S.weekLog.push(`📅 ${g.name}、別フェスと日程を天秤にかけているという噂。信用度-10`);}
+  const cut=Math.round(total*STREAM_CUT);S.fund+=cut;S.streamIncome+=cut;
+  S.weekLog.push(`💰 第${S.week+1}週の総課金 ${yen(total)} → 主催取り分 ${yen(cut)} 入金`);
+  S.pend={};S.globalBoost=0;S.week++;S.ap=3;
+  if(S.week>=4){buildLineup();S.phase='lineup';}
+  render();
+}
+function buildLineup(){
+  const V=VENUES[S.venue];const sorted=[...S.groups].sort((a,b)=>b.pts-a.pts);
+  const sel=sorted.slice(0,V.slots);S.subs=sorted.slice(V.slots);
+  sel.forEach(g=>g.inLineup=true);
+  // fill stages top-down: MAIN first. per stage count
+  const per=[];let rem=V.slots;for(let s=0;s<V.stages;s++){const n=Math.ceil(rem/(V.stages-s));per.push(n);rem-=n;}
+  S.slots=[];let idx=0;
+  for(let s=0;s<V.stages;s++){
+    const groups=sel.slice(idx,idx+per[s]);idx+=per[s];
+    // highest rank performs last
+    const order=groups.slice().reverse();let t=DAY_START+(s===0?0:10*s);
+    order.forEach((g,k)=>{
+      const tori=(s===0&&k===order.length-1);const dur=tori?TORI_DUR:STAGE_DUR[s];
+      S.slots.push({stage:s,start:t,end:t+dur,dur,g:g.id,fill:'group',status:'pending',tori,rank:sorted.indexOf(g)+1});
+      g.stageLabel=`${STAGE_NAMES[s]} ${hm(t)}〜 (${dur}分)${tori?' 👑トリ':''}`;t+=dur+CHANGE;
+    });
+  }
+  // gala
+  sel.forEach(g=>g.gala=g.pop<35?5000:Math.round(g.pop*g.pop*22*V.scale/1000)*1000);
+  // ticket sales
+  const demand=sel.reduce((a,g)=>a+Math.pow(g.pop,1.2)*1.25,0)*V.dem*(S.rep/55)*Math.pow(3500/S.price,1.15)*rnd(0.9,1.1);
+  S.sold=Math.round(clamp(demand,20,V.cap));
+}
+function gname(id){return S.groups.find(g=>g.id===id).name;}
+function ttHtml(){
+  const V=VENUES[S.venue];let h='';
+  for(let s=0;s<V.stages;s++){
+    h+=`<b style="color:var(--cyan)">${STAGE_NAMES[s]}</b><table>`;
+    for(const sl of S.slots.filter(x=>x.stage===s).sort((a,b)=>a.start-b.start)){
+      const label=sl.fill==='group'?gname(sl.g):sl.fill==='mc'?'🎙️ 主催者トーク（穴埋め）':sl.fill==='sub'?`⤴️ ${gname(sl.g)}（繰り上げ）`:'⚠️ 空白（穴）';
+      const cls=sl.status==='live'?'live':sl.status==='done'?'done':(sl.fill==='empty'?'hole':'');
+      h+=`<tr class="${cls}"><td>${hm(sl.start)}-${hm(sl.end)}</td><td>${label}${sl.tori?' 👑':''}</td><td>${sl.rank?sl.rank+'位':''}</td></tr>`;
+    }
+    h+='</table>';
+  }
+  return h;
+}
+function renderLineup(){
+  const V=VENUES[S.venue];
+  panel.innerHTML=`<h2>ラインナップ確定！</h2><p>課金ランキング順に、MAIN→SUB→サテライトの順で上位から配置。各ステージ最上位が最後（トリ）、最下位は朝イチ。</p>
+  <div id="tt">${ttHtml()}</div>
+  <h3>🎫 チケット販売結果</h3><p>販売 <b>${S.sold}</b> / ${V.cap}枚 × ${yen(S.price)} = <b class="warn">${yen(S.sold*S.price)}</b></p>
+  <p class="small">補欠(圏外): ${S.subs.map(g=>g.name).join('、')||'なし'}</p>
+  <button class="main" id="bEve">前日へ（収支チェック）▶</button>`;
+  $('bEve').onclick=()=>{S.phase='eve';S.draft=null;render();};
+}
+
+const BOOTH_MIN=50;
+function parseYen(v){const n=parseInt(String(v).replace(/[¥yen円,\s]/gi,''),10);return Number.isFinite(n)&&n>=0?n:0;}
+function defaultFeeYen(){
+  const gs=S.groups.filter(g=>g.inLineup&&!g.canceled);
+  if(!gs.length) return 30000;
+  const avg=gs.reduce((a,g)=>a+expectedMerchBase(g),0)/gs.length;
+  return Math.max(0,Math.round(avg*0.2/1000)*1000);
+}
+function ensureDraft(){
+  if(!S.draft){
+    if(S.feeYen==null) S.feeYen=defaultFeeYen();
+    S.draft={mode:S.feeMode||'pct',fee:S.fee,feeYen:S.feeYen,over:{}};
+    S.groups.forEach(g=>{if(g.feeOver)S.draft.over[g.id]={...g.feeOver};});
+  }
+  return S.draft;
+}
+function commitDraft(){
+  const d=ensureDraft();
+  S.feeMode=d.mode;S.fee=d.fee;S.feeYen=d.feeYen;
+  S.groups.forEach(g=>{const o=d.over[g.id];g.feeOver=o?{...o}:null;});
+}
+function specFrom(mode,fee,feeYen,over){
+  if(over&&over.mode==='pct') return {mode:'pct',pct:over.pct,yen:0,over:true};
+  if(over&&over.mode==='yen') return {mode:'yen',pct:0,yen:over.yen,over:true};
+  if(mode==='yen') return {mode:'yen',pct:0,yen:feeYen||0,over:false};
+  return {mode:'pct',pct:fee,yen:0,over:false};
+}
+function feeSpec(g){return specFrom(S.feeMode,S.fee,S.feeYen,g&&g.feeOver);}
+function draftSpec(g){const d=ensureDraft();return specFrom(d.mode,d.fee,d.feeYen,g&&d.over[g.id]);}
+function expectedMerchBase(g){
+  const lineup=S.groups.filter(x=>x.inLineup&&!x.canceled);
+  const tot=lineup.reduce((a,x)=>a+Math.pow(x.pop,1.2),0)||1;
+  const att=(D&&D.att)||Math.max(10,(S.sold||0)-(S.refund||0));
+  const mul=g.merchMul!=null?g.merchMul:(1-(g.chekiPen||0));
+  return att*3200*(Math.pow(g.pop,1.2)/tot)*mul;
+}
+function merchVolume(rate){return rate<=1?Math.max(0.1,1-rate*0.5):Math.max(0.12,0.5/rate);}
+function rateOf(sp,g){return sp.mode==='pct'?sp.pct:sp.yen/Math.max(1,expectedMerchBase(g));}
+function effectiveRate(g){return rateOf(feeSpec(g),g);}
+function draftRate(g){return rateOf(draftSpec(g),g);}
+function feeTakeOf(sp,g,merchAfterVol){return sp.mode==='yen'?sp.yen:merchAfterVol*sp.pct;}
+function feeLabelShort(){
+  const overs=S.groups.some(g=>g.inLineup&&g.feeOver);
+  return (S.feeMode==='yen'?`定額 ${yen(S.feeYen)}/組`:`${Math.round(S.fee*1000)/10}%`)+(overs?'＋個別':'');
+}
+function cancelProb(g,rate,midHike){
+  if(rate==null) rate=effectiveRate(g);
+  const tol=0.08+g.trust/100*0.42;
+  let p=(rate-tol)*1.8+(50-g.trust)/400;
+  if(g.fatigue>=50)p+=0.15;
+  if(g.midFeeAnger||midHike)p+=0.18;
+  if(rate>1)p+=0.25+(rate-1)*0.35;
+  return clamp(p,0.01,0.98);
+}
+function previewCancel(g){
+  const r=draftRate(g);
+  const hike=S.phase==='day'&&r>effectiveRate(g)+0.02;
+  return cancelProb(g,r,hike);
+}
+function projection(){
+  const V=VENUES[S.venue];const lineup=S.groups.filter(g=>g.inLineup&&!g.canceled);
+  const ticket=S.sold*S.price;
+  let merchFee=0,merchTot=0,selfPay=0;
+  ensureDraft();
+  for(const g of lineup){
+    const sp=draftSpec(g),rate=rateOf(sp,g);
+    const merch=expectedMerchBase(g)*merchVolume(rate);
+    const take=feeTakeOf(sp,g,merch);
+    merchTot+=merch;merchFee+=take;selfPay+=Math.max(0,take-merch);
+  }
+  const gala=lineup.reduce((a,g)=>a+g.gala,0);
+  const sec=S.sec*V.secCost;
+  const income=ticket+merchFee;const cost=gala+sec;
+  return {ticket,merchFee,merchTot,selfPay,gala,sec,income,cost,net:income-cost,already:S.streamIncome-S.itemCost-V.cost};
+}
+function feeSumHtml(){
+  const P=projection();
+  let t=`見込手数料合計 <b class="warn">${yen(P.merchFee)}</b>（物販見込 ${yen(P.merchTot)}）`;
+  if(P.selfPay>0) t+=` <span class="bad">うち自腹請求 ${yen(P.selfPay)}</span>`;
+  return t;
+}
+function feeRowCells(g){
+  const sp=draftSpec(g),rate=rateOf(sp,g),exp=expectedMerchBase(g);
+  const vol=exp*merchVolume(rate),take=feeTakeOf(sp,g,vol),net=vol-take,p=previewCancel(g);
+  const takeTxt=sp.mode==='yen'?yen(sp.yen):(Math.round(sp.pct*1000)/10)+'%';
+  return {rate,exp,vol,take,net,p,takeTxt,over:rate>1||net<0};
+}
+function paintFeeRow(tr,g){
+  const c=feeRowCells(g);
+  tr.classList.toggle('over',c.over);
+  const set=(sel,txt,cls)=>{const el=tr.querySelector(sel);if(!el)return;el.textContent=txt;if(cls!=null)el.className=cls;};
+  set('.c-exp',yen(c.exp));set('.c-take',c.takeTxt);
+  set('.c-rate',Math.round(c.rate*100)+'%'+(c.over?' ⚠自腹':''), 'c-rate '+(c.over?'bad':''));
+  set('.c-net',yen(c.net),'c-net '+(c.net<0?'bad':''));
+  set('.c-p',g.canceled?'-':Math.round(c.p*100)+'%','c-p '+(c.p>0.3?'bad':c.p>0.1?'warn':''));
+}
+function feeTableHtml(editable){
+  const d=ensureDraft();
+  const lineup=S.groups.filter(g=>g.inLineup);
+  let h=`<table class="feegrid" id="ctab"><tr><th>グループ</th><th>信用</th><th>見込物販</th><th>請求</th><th>実質%</th><th>手取り見込</th><th>キャンセル率</th>${editable?'<th>個別指定</th>':''}</tr>`;
+  for(const g of lineup){
+    const sp=draftSpec(g),c=feeRowCells(g);
+    const ov=d.over[g.id];
+    h+=`<tr id="fr${g.id}" class="${c.over?'over':''}${g.canceled?' done':''}"><td>${g.name}${g.canceled?' <span class="bad">【キャンセル】</span>':''}${sp.over?' <span class="tag">個別</span>':''}</td><td>${statCell(g.trust)}</td>
+    <td class="c-exp">${yen(c.exp)}</td><td class="c-take">${c.takeTxt}</td><td class="c-rate ${c.over?'bad':''}">${Math.round(c.rate*100)}%${c.over?' ⚠自腹':''}</td>
+    <td class="c-net ${c.net<0?'bad':''}">${yen(c.net)}</td><td class="c-p ${c.p>0.3?'bad':c.p>0.1?'warn':''}">${g.canceled?'-':Math.round(c.p*100)+'%'}</td>`;
+    if(editable){
+      h+=`<td><select data-ov="${g.id}"><option value="" ${ov?'':'selected'}>共通</option><option value="pct" ${ov&&ov.mode==='pct'?'selected':''}>％</option><option value="yen" ${ov&&ov.mode==='yen'?'selected':''}>金額</option></select>`;
+      if(ov) h+=`<input type="number" data-ovv="${g.id}" min="0" step="${ov.mode==='yen'?'1000':'1'}" value="${ov.mode==='yen'?ov.yen:Math.round(ov.pct*1000)/10}">${ov.mode==='yen'?'円':'%'}`;
+      h+=`</td>`;
+    }
+    h+=`</tr>`;
+  }
+  return h+`</table><p class="small" id="feeSum">${feeSumHtml()}</p><p class="small">実質%は、そのグループの見込物販売上に対する手数料の割合。物販を超える定額も入力できます（足りない分は運営の自腹＝風刺です）。</p>`;
+}
+function refreshFeeNumbers(){
+  const P=projection();
+  const map={projFee:yen(P.merchFee),projNet:yen(P.net),projAll:yen(P.net+P.already),feeSum:''};
+  if($('projFee'))$('projFee').textContent=yen(P.merchFee);
+  if($('projNet')){$('projNet').textContent=yen(P.net)+`（通算 ${yen(P.net+P.already)}）`;$('projNet').className=P.net+P.already<0?'bad':'good';}
+  if($('feeSum'))$('feeSum').innerHTML=feeSumHtml();
+  const warn=$('deficitWarn');
+  if(warn) warn.style.display=(!S.feeAnnounced&&P.net+P.already<0)?'block':'none';
+  S.groups.filter(g=>g.inLineup).forEach(g=>{const tr=$(`fr${g.id}`);if(tr)paintFeeRow(tr,g);});
+}
+function bindOverrideInputs(){
+  panel.querySelectorAll('[data-ov]').forEach(sel=>{
+    sel.onchange=()=>{
+      const id=+sel.dataset.ov,d=ensureDraft(),mode=sel.value;
+      if(!mode) delete d.over[id];
+      else if(mode==='pct') d.over[id]={mode:'pct',pct:d.fee};
+      else d.over[id]={mode:'yen',yen:d.feeYen||defaultFeeYen()};
+      const wrap=sel.closest('td');
+      const old=wrap.querySelector('[data-ovv]');if(old){old.remove();wrap.querySelectorAll('.ovunit').forEach(x=>x.remove());}
+      if(mode){
+        const inp=document.createElement('input');inp.type='number';inp.dataset.ovv=id;inp.min='0';
+        inp.step=mode==='yen'?'1000':'1';inp.value=mode==='yen'?(d.over[id].yen):String(Math.round(d.over[id].pct*1000)/10);
+        wrap.appendChild(inp);
+        const u=document.createElement('span');u.className='ovunit';u.textContent=mode==='yen'?'円':'%';wrap.appendChild(u);
+        bindOneOverride(inp);
+      }
+      refreshFeeNumbers();
+    };
+  });
+  panel.querySelectorAll('[data-ovv]').forEach(bindOneOverride);
+}
+function bindOneOverride(inp){
+  const apply=()=>{
+    const id=+inp.dataset.ovv,d=ensureDraft(),o=d.over[id];if(!o)return;
+    if(o.mode==='pct') o.pct=clamp((parseFloat(inp.value)||0)/100,0,5);
+    else o.yen=parseYen(inp.value);
+    refreshFeeNumbers();
+  };
+  inp.oninput=apply;inp.onchange=apply;
+}
+function feeEditorHtml(editable){
+  const d=ensureDraft();
+  const gs=S.groups.filter(g=>g.inLineup&&!g.canceled);
+  const avg=gs.length?gs.reduce((a,g)=>a+expectedMerchBase(g),0)/gs.length:0;
+  const pctBox=`<div id="feePctBox" style="display:${d.mode==='pct'?'block':'none'}">
+    <p><span class="sliderval" id="fv">${Math.round(d.fee*1000)/10}%</span> <span class="small">相場は10〜30%。200%まで入力可（風刺）</span></p>
+    <input type="range" id="fee" min="0" max="200" step="1" value="${Math.round(d.fee*100)}">
+    <p>直接入力 <input type="number" id="feeNum" min="0" max="500" step="1" value="${Math.round(d.fee*1000)/10}"> ％</p>
+  </div>`;
+  const yenBox=`<div id="feeYenBox" style="display:${d.mode==='yen'?'block':'none'}">
+    <p>固定・1グループあたり <input type="number" id="feeYen" min="0" step="1000" value="${d.feeYen||0}"> 円</p>
+    <p class="small">見込物販の平均 ${yen(avg)} の10〜30% ≒ ${yen(avg*0.1)} 〜 ${yen(avg*0.3)}。物販を超える定額も可。</p>
+  </div>`;
+  if(!editable){
+    return `<p>通知済み: <span class="sliderval">${feeLabelShort()}</span></p>${feeTableHtml(false)}`;
+  }
+  return `<div id="feeSticky"><div class="modes"><button type="button" id="fmPct" class="${d.mode==='pct'?'sel':''}">％</button><button type="button" id="fmYen" class="${d.mode==='yen'?'sel':''}">金額</button></div>
+  ${pctBox}${yenBox}</div>${feeTableHtml(true)}`;
+}
+function bindFeeEditor(editable){
+  if(!editable) return;
+  const d=ensureDraft();
+  const syncMode=()=>{
+    $('fmPct').classList.toggle('sel',d.mode==='pct');
+    $('fmYen').classList.toggle('sel',d.mode==='yen');
+    $('feePctBox').style.display=d.mode==='pct'?'block':'none';
+    $('feeYenBox').style.display=d.mode==='yen'?'block':'none';
+    refreshFeeNumbers();
+  };
+  $('fmPct').onclick=()=>{d.mode='pct';syncMode();};
+  $('fmYen').onclick=()=>{d.mode='yen';if(!d.feeYen)d.feeYen=defaultFeeYen();if($('feeYen'))$('feeYen').value=d.feeYen;syncMode();};
+  const setPct=v=>{
+    v=clamp(v,0,5);d.fee=v;
+    if($('fee')&&document.activeElement!==$('fee'))$('fee').value=Math.round(v*100);
+    if($('feeNum')&&document.activeElement!==$('feeNum'))$('feeNum').value=String(Math.round(v*1000)/10);
+    if($('fv'))$('fv').textContent=(Math.round(v*1000)/10)+'%';
+    refreshFeeNumbers();
+  };
+  if($('fee'))$('fee').oninput=e=>setPct((+e.target.value)/100);
+  if($('feeNum'))$('feeNum').oninput=e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v))setPct(v/100);};
+  if($('feeYen'))$('feeYen').oninput=e=>{d.feeYen=parseYen(e.target.value);refreshFeeNumbers();};
+  bindOverrideInputs();
+}
+
+function renderEve(){
+  const V=VENUES[S.venue];ensureDraft();const P=projection();
+  const lineup=S.groups.filter(g=>g.inLineup);
+  let h=`<h2>前日：最終収支チェック</h2>
+  <p>ここまでの実績（配信取り分 − 会場費 − アイテム代）: <b class="${P.already<0?'bad':'good'}">${yen(P.already)}</b></p>
+  <table><tr><td>チケット売上</td><td>${yen(P.ticket)}</td></tr><tr><td>物販手数料（見込）</td><td id="projFee">${yen(P.merchFee)}</td></tr>
+  <tr><td>ギャラ</td><td class="bad">-${yen(P.gala)}</td></tr><tr><td>警備費 (${SEC_LV[S.sec].name})</td><td class="bad">-${yen(P.sec)}</td></tr>
+  <tr><th>当日収支見込</th><th id="projNet" class="${P.net+P.already<0?'bad':'good'}">${yen(P.net)}（通算 ${yen(P.net+P.already)}）</th></tr></table>
+  <p class="bad" id="deficitWarn" style="display:${P.net+P.already<0&&!S.feeAnnounced?'block':'none'}"><b>⚠ 課金が足りません！赤字見込みです。</b>物販手数料を上げますか？％でも、1組あたりの定額（円）でも設定できます。</p>
+  <h3>💴 物販手数料（主催取り分）</h3>
+  ${feeEditorHtml(!S.feeAnnounced)}
+  ${S.feeAnnounced?'':`<p>警備レベル最終調整: <b id="sv">${SEC_LV[S.sec].name}</b></p><input type="range" id="sec" min="0" max="4" step="1" value="${S.sec}">`}`;
+  if(!S.feeAnnounced){
+    h+=`<button class="main" id="bAnn">この手数料で全組に通知する（後戻り不可）</button>`;
+  }else{
+    const holes=S.slots.filter(s=>s.fill==='empty'&&s.status==='pending');
+    if(holes.length){
+      h+=`<h3>🕳️ タイムテーブルの穴埋め</h3>`;
+      holes.forEach((sl)=>{
+        const avail=S.subs.filter(g=>!g.used);
+        h+=`<div class="card"><b>${STAGE_NAMES[sl.stage]} ${hm(sl.start)}</b>（元: ${gname(sl.g)}）<br>
+        <button data-h="${S.slots.indexOf(sl)}" data-m="sub" ${avail.length?'':'disabled'}>補欠を繰り上げ（${avail[0]?avail[0].name:'なし'}／受諾は信用度次第）</button>
+        <button data-h="${S.slots.indexOf(sl)}" data-m="mc">主催者トークで埋める</button></div>`;
+      });
+    }
+    h+=`<button class="main" id="bDay">当日を迎える ▶</button>`;
+  }
+  panel.innerHTML=h;
+  if(!S.feeAnnounced){
+    bindFeeEditor(true);
+    $('sec').onchange=e=>{S.sec=+e.target.value;render();};
+    $('bAnn').onclick=announceFee;
+  }else{
+    panel.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>fillHole(+b.dataset.h,b.dataset.m));
+    $('bDay').onclick=startDay;
+  }
+}
+const CANCEL_MSG=['「手数料、聞いてないです」と運営がXで暴露し出演辞退','「メンバーの体調不良のため」（同日別現場に出演予定）','運営「ちょっと計算したら赤字なので」','「今回は見送らせていただきます🙏」の定型文','マネージャーが既読無視のまま音信不通'];
+function announceFee(){
+  commitDraft();S.feeAnnounced=true;
+  const msgs=[];
+  for(const g of S.groups.filter(g=>g.inLineup)){
+    g.announcedRate=effectiveRate(g);
+    if(R()<cancelProb(g)){
+      g.canceled=true;const sl=S.slots.find(s=>s.g===g.id);sl.fill='empty';
+      msgs.push(`🙅 ${g.name}: ${pick(CANCEL_MSG)}`);
+      const live=S.groups.filter(x=>x.inLineup&&!x.canceled);
+      const den=S.groups.filter(x=>x.inLineup).reduce((a,x)=>a+Math.pow(x.pop,1.2),0)||1;
+      const ref=Math.round(S.sold*(Math.pow(g.pop,1.2)/den)*0.5);S.refund+=ref;
+    }
+  }
+  const rates=S.groups.filter(g=>g.inLineup).map(g=>g.announcedRate||0);
+  const avg=rates.reduce((a,b)=>a+b,0)/Math.max(1,rates.length);
+  const over=rates.some(r=>r>1);
+  if(avg>0.3||over){
+    const d=clamp(Math.round((avg-0.3)*30+(over?8:0)),1,25);
+    S.rep=clamp(S.rep-d,0,100);
+    const why=over?`「物販より高い手数料（${feeLabelShort()}）を請求された」と出演者が投稿`:`「前日に手数料${feeLabelShort()}の案内が来て震えてます」と出演者が投稿`;
+    msgs.push(`📉 ${why}。評判-${d}`);
+  }
+  if(!msgs.length)msgs.push('✅ 全組が手数料を（しぶしぶ）了承。');
+  if(S.refund)msgs.push(`🎫 出演キャンセルによる返金対応: ${S.refund}枚`);
+  S.eveMsgs=msgs;toast(msgs[0]);
+  S.weekLog=msgs;S.draft=null;render();
+  panel.insertAdjacentHTML('afterbegin',`<div class="card">${msgs.map(m=>`<div>${m}</div>`).join('')}</div>`);
+}
+function fillHole(i,mode){
+  const sl=S.slots[i];
+  if(mode==='mc'){sl.fill='mc';}
+  else{
+    const g=S.subs.find(x=>!x.used);if(!g)return;g.used=true;
+    const er=effectiveRate(g);
+    if(R()<clamp(0.35+g.trust/120-er*0.6,0.05,0.95)){sl.fill='sub';sl.g=g.id;g.inLineup=true;g.gala=g.pop<35?5000:Math.round(g.pop*g.pop*22*VENUES[S.venue].scale/1000)*1000;g.announcedRate=er;toast(`⤴️ ${g.name}が繰り上げ出演を快諾！`);}
+    else toast(`🙅 ${g.name}に断られた…`);
+  }
+  render();
+}
+
+// ============ DAY SIM ============
+let D=null;
+function startDay(){
+  S.phase='day';const V=VENUES[S.venue];
+  D={t:DAY_START,speed:4,paused:false,sat:70,risk:0,events:0,caught:0,majors:0,damage:0,annUntil:0,annCd:0,end:Math.max(...S.slots.map(s=>s.end))+30,att:Math.max(10,S.sold-S.refund),log:[],chaos:0,finished:false,emergency:0};
+  $('log').innerHTML='';
+  logE(`🎉 開場！ 来場者${D.att}人。${SEC_LV[S.sec].name}（${SEC_LV[S.sec].desc}）`,'ev-good');
+  logE(`💴 物販手数料：${feeLabelShort()}`,'ev-ok');
+  S.groups.forEach(g=>{g.merch=0;g.feePaid=0;g.merchMul=1-g.chekiPen;g.leftEarly=false;});
+  S.draft=null;ensureDraft();
+  scene3d.startDay();render();
+}
+function logE(t,c=''){
+  const el=document.createElement('div');el.className=c;el.textContent=`[${hm(D.t)}] ${t}`;$('log').prepend(el);
+  D.log.push(t);
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600);}
+function secEff(){return SEC_LV[S.sec].eff;}
+const CUST_EV=[
+  {t:'最前列で剥がし（最前管理）が発生',sat:-2,risk:10,rep:-1,w:3,kind:'peel'},
+  {t:'客がステージにダイブ',sat:-1,risk:8,rep:-0.5,w:4,kind:'dive'},
+  {t:'リフト＆モッシュで後方が将棋倒し寸前',sat:-1.5,risk:12,rep:-0.5,w:2,kind:'mosh'},
+  {t:'転売ヤーがチェキ券を高額転売',sat:-0.5,risk:0,rep:-1,w:3,kind:'resale',merch:-0.03},
+  {t:'入場列・物販列への割り込みで口論',sat:-1,risk:4,rep:-0.3,w:4,kind:'cut'},
+  {t:'撮影禁止なのに無断で生配信',sat:-0.3,risk:0,rep:-1,w:2,kind:'film'},
+  {t:'柵を乗り越えてバックステージへ侵入',sat:-1,risk:14,rep:-2,w:1,kind:'fence'},
+  {t:'整理番号無視で開場ダッシュ',sat:-1,risk:6,rep:-0.3,w:2,kind:'dash'},
+  {t:'サイリウムを投げる客',sat:-0.5,risk:5,rep:-0.3,w:2,kind:'throw'}
+];
+const GROUP_EV=[
+  {t:'がステージ時間を勝手に延長（「もう1曲いきまーす！」）',kind:'over',w:3},
+  {t:'が他グループの物販ブース前で勝手にビラ配り＆物販妨害',kind:'block',w:3},
+  {t:'の特典会が規定外の長時間トークで列崩壊',kind:'longtalk',w:3},
+  {t:'がMCで「みんな飛べー！」とダイブを煽る',kind:'incite',w:2},
+  {t:'が通路で無断ゲリラ物販（手数料逃れ）',kind:'guerrilla',w:2},
+  {t:'が隣のステージに向けて爆音SEを流す',kind:'noise',w:1}
+];
+function wpick(arr){const s=arr.reduce((a,x)=>a+x.w,0);let r=R()*s;for(const x of arr){r-=x.w;if(r<=0)return x;}return arr[0];}
+function stepMinute(){
+  const V=VENUES[S.venue];const t=D.t;const eff=secEff();
+  // slot transitions
+  for(const sl of S.slots){
+    if(sl.status==='pending'&&t>=sl.start){
+      if(sl.fill==='group'||sl.fill==='sub'){
+        const g=S.groups.find(x=>x.id===sl.g);
+        let pNoShow=0; if(g.fatigue>=50)pNoShow+=0.15;
+        const er=effectiveRate(g);
+        if(g.trust<30&&er>0.25)pNoShow+=0.12;
+        if(g.midFeeAnger)pNoShow+=0.22+clamp(er-0.2,0,0.5);
+        if(er>1)pNoShow+=0.15;
+        if(R()<pNoShow){sl.fill='empty';g.canceled=true;const why=g.midFeeAnger?'「手数料の途中変更、承服できません」':g.fatigue>=50?'耐久配信の反動で喉が死亡':'「会場に着けません」';logE(`😱 ${g.name}が当日ドタキャン（${why}）`,'ev-big');toast(`${g.name} 当日ドタキャン！`);}
+      }
+      sl.status='live';
+      if(sl.fill==='group'||sl.fill==='sub'){const g=S.groups.find(x=>x.id===sl.g);logE(`🎤 ${STAGE_NAMES[sl.stage]}: ${g.name}${sl.tori?'（トリ）':''} 開始`,'ev-good');
+        if(g.sotsuLie&&R()<1){g.sotsuLie=false;S.rep=clamp(S.rep-5,0,100);logE(`🤥 ${g.name}「卒業？しませんけど？」匂わせが嘘とバレて主催も叩かれる 評判-5`,'ev-bad');}}
+      else if(sl.fill==='mc')logE(`🎙️ ${STAGE_NAMES[sl.stage]}: 主催者が場繋ぎトーク（客は無風）`);
+      else logE(`🕳️ ${STAGE_NAMES[sl.stage]}: タイムテーブルに穴。客が手持ち無沙汰`,'ev-bad');
+    }
+    if(sl.status==='live'&&t>=sl.end){
+      sl.status='done';
+      if(sl.fill==='group'||sl.fill==='sub'){const g=S.groups.find(x=>x.id===sl.g);
+        const perf=(g.pop-45)/22-(g.fatigue/40)+(sl.tori?1:0)+rnd(-0.5,0.8);g.perf=perf;D.sat+=perf;g.boothUntil=t+50;g.boothFrom=t;}
+      else if(sl.fill==='mc')D.sat-=1.5; else D.sat-=4;
+    }
+  }
+  // merch sales during booth
+  const lineupPop=S.groups.filter(g=>g.inLineup&&!g.canceled).reduce((a,g)=>a+Math.pow(g.pop,1.2),0)||1;
+  for(const g of S.groups){
+    if(g.boothFrom!=null&&t>=g.boothFrom&&t<g.boothUntil&&!g.leftEarly){
+      const rate=effectiveRate(g);
+      const perMin=D.att*3200*(Math.pow(g.pop,1.2)/lineupPop)/BOOTH_MIN;
+      const sold=perMin*g.merchMul*merchVolume(rate)*(1+clamp(g.perf,-2,3)*0.08);
+      g.merch+=sold;
+      const ev=1-clamp(g.feeEvade,0,0.9);
+      const sp=feeSpec(g);
+      g.feePaid=(g.feePaid||0)+(sp.mode==='yen'?(sp.yen/BOOTH_MIN)*ev:sold*sp.pct*ev);
+    }
+  }
+  // customer events
+  const dens=Math.sqrt(D.att/1000);
+  const annMul=t<D.annUntil?0.5:1;
+  const lamC=0.09*Math.max(0.35,dens)*(1-eff*0.7)*annMul*(1+D.chaos);
+  if(R()<lamC){const e=wpick(CUST_EV);fireEvent(e,null,eff);}
+  // group events
+  for(const g of S.groups){
+    if(!g.inLineup||g.canceled||g.manner>=50)continue;
+    const live=S.slots.find(s=>s.status==='live'&&s.g===g.id&&(s.fill==='group'||s.fill==='sub'));
+    const booth=g.boothFrom!=null&&t<g.boothUntil;
+    if(!live&&!booth)continue;
+    const lam=(50-g.manner)/50*0.05*(1-eff*0.6)*annMul;
+    if(R()<lam){let e=wpick(GROUP_EV);if(e.kind==='over'&&!live)e=GROUP_EV[1];if(e.kind!=='over'&&live&&R()<0.4)e=GROUP_EV[0];fireEvent(e,g,eff,live);}
+  }
+  D.chaos=Math.max(0,D.chaos-0.01);
+  D.risk=Math.max(0,D.risk-(0.1+eff*0.5));
+  if(D.risk>=100){
+    D.majors++;const cost=Math.round(450000*V.scale);D.damage+=cost;S.rep=clamp(S.rep-8,0,100);D.sat-=8;D.risk=35;
+    logE(`🚑 重大事故！ 将棋倒しでけが人、救急搬送。治療費・補償 ${yen(cost)}、評判-8`,'ev-big');toast('🚑 重大事故発生！');scene3d.incident(true,'major');
+  }
+  if(S.sec===4&&t%60===0)D.sat-=0.4; // over-strict
+  D.sat=clamp(D.sat,0,100);
+  D.t++;
+  if(D.t>=D.end)finishDay();
+}
+function fireEvent(e,g,eff,live){
+  const caught=R()<(g?eff*0.7:eff);
+  const who=g?g.name:'客';
+  if(caught){D.caught++;logE(`🛡️ 警備が阻止: ${g?g.name+e.t:e.t}`,'ev-ok');scene3d.incident(false,e.kind,g);return;}
+  D.events++;
+  if(!g){
+    D.sat+=e.sat;D.risk+=e.risk;S.rep=clamp(S.rep+e.rep,0,100);
+    if(e.merch){const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled));if(tg)tg.merchMul=Math.max(0.3,tg.merchMul+e.merch);}
+    logE(`🚨 ${e.t}`,'ev-bad');D.chaos+=0.05;
+  }else{
+    switch(e.kind){
+      case 'over':{const sl=live||S.slots.find(s=>s.g===g.id);const k=rint(3,8);
+        sl.end+=k;S.slots.filter(s=>s.stage===sl.stage&&s.start>=sl.start&&s!==sl).forEach(s=>{s.start+=k;s.end+=k;});
+        D.end=Math.max(D.end,Math.max(...S.slots.map(s=>s.end))+30);D.sat-=1.5;S.rep=clamp(S.rep-0.5,0,100);
+        logE(`⏰ ${g.name}${e.t}→ 後続が${k}分押し`,'ev-bad');break;}
+      case 'block':{const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled&&x!==g));if(tg){tg.merchMul=Math.max(0.3,tg.merchMul-0.08);logE(`🚫 ${g.name}${e.t}（被害: ${tg.name} 物販-8%）`,'ev-bad');}S.rep=clamp(S.rep-0.5,0,100);break;}
+      case 'longtalk':D.sat-=1;D.risk+=3;logE(`💬 ${g.name}${e.t}`,'ev-bad');break;
+      case 'incite':D.risk+=14;D.sat-=0.5;D.chaos+=0.15;logE(`📣 ${g.name}${e.t}→ ダイバー続出`,'ev-bad');scene3d.incident(true,'dive');scene3d.incident(true,'dive');break;
+      case 'guerrilla':g.feeEvade+=0.25;logE(`🧳 ${g.name}${e.t}（手数料収入-25%）`,'ev-bad');break;
+      case 'noise':D.sat-=1;logE(`🔊 ${g.name}${e.t}`,'ev-bad');break;
+    }
+  }
+  scene3d.incident(true,e.kind,g);
+}
+function finishDay(){
+  if(D.finished)return;D.finished=true;
+  const V=VENUES[S.venue];
+  const lineup=S.groups.filter(g=>g.inLineup);
+  const merchTotal=lineup.reduce((a,g)=>a+g.merch,0);
+  const feeInc=lineup.reduce((a,g)=>a+(g.feePaid||0),0);
+  const selfPay=lineup.reduce((a,g)=>a+Math.max(0,(g.feePaid||0)-(g.merch||0)),0);
+  const ticket=(S.sold-S.refund)*S.price;
+  const gala=lineup.filter(g=>!g.canceled).reduce((a,g)=>a+g.gala,0);
+  const sec=S.sec*V.secCost+S.secExtraCost;
+  const dayNet=ticket+feeInc-gala-sec-D.damage;
+  S.fund+=dayNet;
+  const repDelta=(D.sat-60)/3;S.rep=clamp(S.rep+repDelta,0,100);
+  const total=S.streamIncome+ticket+feeInc-V.cost-S.itemCost-gala-sec-D.damage;
+  S.res={merchTotal,feeInc,selfPay,feeLabel:feeLabelShort(),ticket,gala,sec,damage:D.damage,total,repDelta,sat:D.sat,events:D.events,caught:D.caught,majors:D.majors};
+  S.history.push({fest:S.fest,venue:V.name,total,sat:Math.round(D.sat)});
+  S.phase='result';render();
+}
+function renderDayPanel(){
+  ensureDraft();
+  panel.innerHTML=`<h2>フェス当日</h2>
+  <p>時間を進めて見守れ。3Dの<b class="bad">赤い騒ぎ</b>が無法地帯の証。黄色ベストが警備員。</p>
+  <div><button data-sp="0">⏸</button><button data-sp="2">▶ 等速</button><button data-sp="4" class="sel">▶▶ 2倍</button><button data-sp="10">▶▶▶ 5倍</button><button id="bSkip" class="danger">⏭ 最後まで早送り</button></div>
+  <h3>🧯 緊急対応</h3>
+  <button id="bAnn2">📢 注意アナウンス（無料・15分間迷惑行為半減）</button>
+  <button id="bEmg">🦺 警備を緊急増員（+1Lv / ${yen(VENUES[S.venue].secCost*1.5)}）</button>
+  <h3>💴 物販手数料（途中変更可）</h3>
+  <p class="small">いまから先の物販に適用。途中で上げると、未出演組の当日ドタキャン・特典会の途中帰宅リスクが跳ね上がります。</p>
+  <p class="small">現行: <b id="feeLive">${feeLabelShort()}</b></p>
+  ${feeEditorHtml(true)}
+  <button class="danger" id="bFeeApply">この内容で通知して適用</button>
+  <h3>🗓 タイムテーブル</h3><div id="tt"></div>`;
+  panel.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{D.speed=+b.dataset.sp;panel.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('sel',x===b));});
+  $('bSkip').onclick=()=>{while(!D.finished)stepMinute();};
+  $('bAnn2').onclick=()=>{if(D.t<D.annCd)return toast('アナウンスはまだ使えません');D.annUntil=D.t+15;D.annCd=D.t+30;logE('📢 「迷惑行為は退場とさせていただきます」アナウンス','ev-ok');};
+  $('bEmg').onclick=()=>{if(S.sec>=4)return toast('これ以上増やせません');const c=VENUES[S.venue].secCost*1.5;S.fund-=c;S.secExtraCost+=c;S.sec++;logE(`🦺 警備会社に緊急発注 → ${SEC_LV[S.sec].name}`,'ev-ok');scene3d.sync();topbar();};
+  bindFeeEditor(true);
+  $('bFeeApply').onclick=applyDayFee;
+  updateHud(true);
+}
+const PROTEST_MSG=['がXで「当日に手数料変えるの、契約違反では？」と投稿','の運営がスタッフに詰め寄る「それ、事前に聞いてないんですけど」','「物販より高い手数料って、冗談ですよね？」と楽屋が騒然','のマネージャーが「精算のとき必ず抗議します」と通告'];
+function applyDayFee(){
+  if(!D||D.finished)return;
+  const old={};S.groups.forEach(g=>old[g.id]=effectiveRate(g));
+  commitDraft();S.feeChanges=(S.feeChanges||0)+1;
+  logE(`💴 主催が物販手数料を途中変更：${feeLabelShort()}`,'ev-big');
+  toast('物販手数料を途中変更！');
+  if($('feeLive'))$('feeLive').textContent=feeLabelShort();
+  let hiked=0,cancel=0,left=0;
+  for(const g of S.groups.filter(g=>g.inLineup&&!g.canceled)){
+    const nr=effectiveRate(g),or=old[g.id]??0;
+    g.announcedRate=nr;
+    if(nr<=or+0.02) continue;
+    hiked++;
+    const bump=8+Math.round((nr-or)*25)+(nr>1?10:0);
+    g.trust=clamp(g.trust-bump,0,100);
+    g.midFeeAnger=true;
+    const sl=S.slots.find(s=>s.g===g.id&&(s.fill==='group'||s.fill==='sub'));
+    const notYet=sl&&sl.status==='pending';
+    const live=sl&&sl.status==='live';
+    const merching=g.boothFrom!=null&&D.t<g.boothUntil&&!g.leftEarly;
+    const p=cancelProb(g,nr,true);
+    if(notYet&&R()<p){
+      g.canceled=true;sl.fill='empty';
+      const den=S.groups.filter(x=>x.inLineup).reduce((a,x)=>a+Math.pow(x.pop,1.2),0)||1;
+      S.refund+=Math.round(S.sold*(Math.pow(g.pop,1.2)/den)*0.4);
+      D.att=Math.max(10,S.sold-S.refund);D.sat-=3;
+      logE(`🙅 ${g.name}が手数料の途中変更に激怒し当日ドタキャン（「聞いてないです」）`,'ev-big');
+      cancel++;
+    }else if((live||merching)&&R()<Math.min(0.9,p*0.75+0.1)){
+      g.leftEarly=true;
+      if(merching) g.boothUntil=D.t;
+      if(live) sl.end=Math.min(sl.end,D.t+1);
+      D.sat-=2;
+      logE(`🚪 ${g.name}が「こんな条件なら帰ります」と特典会を切り上げ途中帰宅`,'ev-bad');
+      left++;
+    }else{
+      logE(`📣 ${g.name}${pick(PROTEST_MSG)}`,'ev-bad');
+    }
+  }
+  if(hiked){
+    const d=clamp(Math.round(3+hiked*1.2+cancel*2+left),3,18);
+    S.rep=clamp(S.rep-d,0,100);
+    logE(`📉 手数料の途中変更が拡散。評判-${d}（ドタキャン${cancel}組・途中帰宅${left}組）`,'ev-bad');
+  }else{
+    logE('😌 引き下げ／ほぼ据え置きのため、大きな反発はなし。','ev-good');
+  }
+  refreshFeeNumbers();topbar();
+}
+function updateHud(full){
+  if(!D)return;
+  const lineup=S.groups.filter(g=>g.inLineup);
+  const merch=lineup.reduce((a,g)=>a+g.merch,0);
+  $('hud').innerHTML=`<div class="big">${hm(D.t)}</div>
+  <div class="row"><span>来場者</span><b>${D.att}人</b></div>
+  <div class="row"><span>客満足度</span><b class="${D.sat<50?'bad':'good'}">${Math.round(D.sat)}</b></div><div class="bar"><i style="width:${D.sat}%"></i></div>
+  <div class="row"><span>事故リスク</span><b class="${D.risk>60?'bad':''}">${Math.round(D.risk)}</b></div><div class="bar"><i style="width:${D.risk}%;background:#ff4040"></i></div>
+  <div class="row"><span>警備</span><b>${SEC_LV[S.sec].name}</b></div>
+  <div class="row"><span>迷惑行為 発生/阻止</span><b><span class="bad">${D.events}</span> / <span class="good">${D.caught}</span></b></div>
+  <div class="row"><span>物販売上(全体)</span><b>${yen(merch)}</b></div>
+  <div class="row"><span>手数料収入（${feeLabelShort()}）</span><b class="warn">${yen(lineup.reduce((a,g)=>a+(g.feePaid||0),0))}</b></div>`;
+  const tt=$('tt');if(tt)tt.innerHTML=ttHtml();
+  if($('feeLive'))$('feeLive').textContent=feeLabelShort();
+  topbar();
+}
+function grade(){
+  const r=S.res;const sc=(r.total>0?1:0)+(r.total>VENUES[S.venue].cost*0.5?1:0)+(r.sat>=65?1:0)+(r.sat>=80?1:0)+(r.events<5?1:0)-(r.majors?1:0);
+  return ['D','C','B','A','S','SS'][clamp(sc,0,5)];
+}
+function titleFor(){
+  const r=S.res;
+  if(r.majors>=2)return '🚑 伝説の無法地帯フェス主催';
+  if(r.events>=25)return '🏴‍☠️ 治外法権プロデューサー';
+  if(r.selfPay>0||(S.feeChanges||0)>=1&&(S.feeMode==='yen'||S.fee>=0.4))return '💴 物販手数料の鬼';
+  if(S.fee>=0.5||S.groups.some(g=>g.inLineup&&effectiveRate(g)>=0.5))return '💴 物販手数料の鬼';
+  if(r.total<0)return '🌀 赤字でも夢を見る人';
+  if(r.events<=2&&S.sec>=3)return '🕊️ クリーン運営の星';
+  if(r.sat>=85)return '🌟 神フェス請負人';
+  return '🎪 そこそこ主催者';
+}
+function renderResult(){
+  const r=S.res,V=VENUES[S.venue];
+  const lineup=S.groups.filter(g=>g.inLineup);
+  const byPts=[...S.groups].sort((a,b)=>b.pts-a.pts);
+  let h=`<h2>第${S.fest}回フェス 結果発表</h2><div class="big">${grade()}</div><p style="text-align:center"><b>${titleFor()}</b></p>
+  <h3>💰 収支</h3><table>
+  <tr><td>チケット (${S.sold-S.refund}枚)</td><td class="good">${yen(r.ticket)}</td></tr>
+  <tr><td>配信課金の主催取り分</td><td class="good">${yen(S.streamIncome)}</td></tr>
+  <tr><td>物販手数料（${r.feeLabel||feeLabelShort()} / 物販総額 ${yen(r.merchTotal)}）</td><td class="good">${yen(r.feeInc)}</td></tr>
+  ${r.selfPay>0?`<tr><td>うち、物販を超える自腹請求</td><td class="bad">${yen(r.selfPay)}</td></tr>`:''}
+  <tr><td>会場費</td><td class="bad">-${yen(V.cost)}</td></tr><tr><td>警備費</td><td class="bad">-${yen(r.sec)}</td></tr>
+  <tr><td>ギャラ</td><td class="bad">-${yen(r.gala)}</td></tr><tr><td>煽りアイテム代</td><td class="bad">-${yen(S.itemCost)}</td></tr>
+  <tr><td>事故の補償</td><td class="bad">-${yen(r.damage)}</td></tr>
+  <tr><th>最終収支</th><th class="${r.total<0?'bad':'good'}">${yen(r.total)}</th></tr></table>
+  <p>客満足度 <b>${Math.round(r.sat)}</b> ／ 評判 ${r.repDelta>=0?'+':''}${r.repDelta.toFixed(1)} → <b>${Math.round(S.rep)}</b><br>迷惑行為 ${r.events}件（阻止${r.caught}件）／ 重大事故 ${r.majors}件</p>
+  <h3>🏆 配信課金ランキング</h3><table><tr><th>#</th><th>グループ</th><th>課金</th><th>物販</th><th>出演</th></tr>
+  ${byPts.map((g,i)=>`<tr><td>${i+1}</td><td>${g.name}</td><td>${yen(g.pts)}</td><td>${g.inLineup&&!g.canceled?yen(g.merch):'-'}</td><td>${g.canceled?'<span class="bad">キャンセル</span>':g.inLineup?(g.perf>1.5?'🔥神':g.perf>0?'◎':'△'):'圏外'}</td></tr>`).join('')}</table>
+  <h3>📜 歴代フェス</h3><div class="small">${S.history.map(x=>`第${x.fest}回 ${x.venue}: ${yen(x.total)} / 満足度${x.sat}`).join('<br>')}</div>`;
+  if(S.fund<0)h+=`<p class="bad"><b>資金がマイナスです…</b></p><button class="main danger" id="bOver">結末を見る</button>`;
+  else h+=`<button class="main" id="bNextFest">次のフェスを開催（資金・評判引継ぎ）▶</button>`;
+  h+=`<button id="bRestart">最初からやり直す</button>`;
+  panel.innerHTML=h;
+  if($('bNextFest'))$('bNextFest').onclick=()=>{S.fest++;D=null;startFest();scene3d.reset();};
+  if($('bOver'))$('bOver').onclick=()=>{S.phase='over';render();};
+  $('bRestart').onclick=()=>{D=null;scene3d.reset();newGame();};
+}
+function renderOver(){
+  panel.innerHTML=`<h2>GAME OVER</h2><div class="big">夜逃げ</div><p>主催者は「次回開催未定」とだけ投稿し、アカウントに鍵をかけた。出演者への精算は…お察しください。</p><p>開催回数: ${S.fest}回</p><button class="main" id="bR">もう一度主催する</button>`;
+  $('bR').onclick=()=>{D=null;scene3d.reset();newGame();};
+}
+
+// ============ 3D ============
+const scene3d=(()=>{
+  const W=()=>innerWidth,H=()=>innerHeight;
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(W(),H());renderer.shadowMap.enabled=false;
+  $('c3d').appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0618);scene.fog=new THREE.Fog(0x0b0618,90,190);
+  const camera=new THREE.PerspectiveCamera(50,W()/H(),0.1,500);camera.position.set(30,48,70);
+  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(10,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.45;controls.autoRotate=true;controls.autoRotateSpeed=0.25;
+  scene.add(new THREE.HemisphereLight(0x9a8cff,0x201030,0.9));
+  const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(20,50,30);scene.add(dl);
+  const offs=()=>{camera.aspect=W()/H();camera.setViewOffset(W(),H(),W()>900?-Math.round(W()*0.04):0,0,W(),H());camera.updateProjectionMatrix();renderer.setSize(W(),H());};offs();addEventListener('resize',offs);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,110),new THREE.MeshLambertMaterial({color:0x1d1530}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+  const grid=new THREE.GridHelper(160,40,0x3a2a5a,0x2a1d40);grid.position.y=0.01;scene.add(grid);
+  let venueGroup=new THREE.Group();scene.add(venueGroup);
+  const stagePos=[];let boothPos=[];let stageIdols=[];let stageLabels=[];let boothMeshes=[];
+  function label(text,color='#ffffff',size=48,bg='rgba(0,0,0,0.55)'){
+    const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font=`900 ${size}px "Noto Sans CJK JP","Noto Serif CJK JP",sans-serif`;
+    const w=Math.ceil(ctx.measureText(text).width)+30;c.width=w;c.height=size+24;
+    ctx.font=`900 ${size}px "Noto Sans CJK JP","Noto Serif CJK JP",sans-serif`;ctx.fillStyle=bg;ctx.fillRect(0,0,w,c.height);ctx.fillStyle=color;ctx.textBaseline='middle';ctx.fillText(text,15,c.height/2+2);
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false}));sp.scale.set(w/c.height*2.2,2.2,1);sp.renderOrder=10;return sp;
+  }
+  function setLabel(sp,text,color){const n=label(text,color);sp.material.map.dispose();sp.material.map=n.material.map;sp.scale.copy(n.scale);}
+  // crowd instancing
+  const MAXC=500,MAXG=60;
+  const bodyGeo=new THREE.CylinderGeometry(0.32,0.42,1.25,6);bodyGeo.translate(0,0.62,0);
+  const headGeo=new THREE.SphereGeometry(0.3,8,6);headGeo.translate(0,1.55,0);
+  const crowdBody=new THREE.InstancedMesh(bodyGeo,new THREE.MeshLambertMaterial(),MAXC);
+  const crowdHead=new THREE.InstancedMesh(headGeo,new THREE.MeshLambertMaterial({color:0xf2d0b0}),MAXC);
+  const guardBody=new THREE.InstancedMesh(bodyGeo,new THREE.MeshLambertMaterial({color:0xffd400,emissive:0x332200}),MAXG);
+  const guardHead=new THREE.InstancedMesh(headGeo,new THREE.MeshLambertMaterial({color:0x222222}),MAXG);
+  [crowdBody,crowdHead,guardBody,guardHead].forEach(m=>{m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);});
+  crowdBody.count=crowdHead.count=0;guardBody.count=guardHead.count=0;
+  let agents=[],guards=[],incidents=[];
+  const dummy=new THREE.Object3D();const tmpC=new THREE.Color();
+  const FAN_COLORS=[0x3b3b58,0x4a4060,0x2e4a5a,0x5a3b4a,0x6b6b80,0x404040,0x223355];
+  // incident markers
+  const ringGeo=new THREE.TorusGeometry(1.6,0.18,6,20);const exGeo=new THREE.ConeGeometry(0.5,1.6,4);
+  function build(){
+    scene.remove(venueGroup);venueGroup=new THREE.Group();scene.add(venueGroup);
+    stagePos.length=0;stageIdols=[];stageLabels=[];boothPos=[];boothMeshes=[];
+    const V=VENUES[S.venue];const n=V.stages;
+    const xs=n===1?[0]:n===2?[-22,22]:[-40,0,40];
+    for(let s=0;s<n;s++){
+      const x=xs[s],z=-30,w=s===0?22:16;
+      const g=new THREE.Group();g.position.set(x,0,z);
+      const plat=new THREE.Mesh(new THREE.BoxGeometry(w,2,10),new THREE.MeshLambertMaterial({color:0x2a2a3a}));plat.position.y=1;g.add(plat);
+      const back=new THREE.Mesh(new THREE.BoxGeometry(w,12,0.6),new THREE.MeshLambertMaterial({color:0x12081f,emissive:s===0?0x3a0a2a:0x0a2a3a}));back.position.set(0,6,-5);g.add(back);
+      const trussM=new THREE.MeshLambertMaterial({color:0x888899});
+      for(const sx of [-w/2,w/2]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.6,13,0.6),trussM);p.position.set(sx,6.5,4.5);g.add(p);}
+      const top=new THREE.Mesh(new THREE.BoxGeometry(w+0.6,0.6,0.6),trussM);top.position.set(0,13,4.5);g.add(top);
+      // light beams
+      const beams=[];
+      for(let k=0;k<4;k++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.8,12,10,1,true),new THREE.MeshBasicMaterial({color:COLORS[(k+s*2)%6],transparent:true,opacity:0.12,side:THREE.DoubleSide,depthWrite:false}));
+        cone.position.set(-w/2+2+k*(w-4)/3,7,4.5);cone.rotation.x=0.4;g.add(cone);beams.push(cone);}
+      // barrier
+      const bar=new THREE.Mesh(new THREE.BoxGeometry(w+4,1.1,0.3),new THREE.MeshLambertMaterial({color:0xaaaaaa}));bar.position.set(0,0.55,8);g.add(bar);
+      const lb=label(STAGE_NAMES[s],s===0?'#ff3fa4':'#3ff0ff',56);lb.position.set(0,15,4.5);g.add(lb);
+      const nowLb=label('準備中','#ffe14d',44);nowLb.position.set(0,10.5,-4.3);g.add(nowLb);stageLabels.push(nowLb);
+      // idols
+      const idols=[];
+      for(let k=0;k<6;k++){const m=new THREE.Group();
+        const skirt=new THREE.Mesh(new THREE.ConeGeometry(0.6,1.3,8),new THREE.MeshLambertMaterial({color:0xff3fa4,emissive:0x220011}));skirt.position.y=0.9;m.add(skirt);
+        const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.32,0.8,8),skirt.material);torso.position.y=1.8;m.add(torso);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(0.34,10,8),new THREE.MeshLambertMaterial({color:0xf5d6c0}));head.position.y=2.5;m.add(head);
+        const hair=new THREE.Mesh(new THREE.SphereGeometry(0.38,10,8,0,Math.PI*2,0,Math.PI/1.8),new THREE.MeshLambertMaterial({color:0x2b1a12}));hair.position.y=2.58;m.add(hair);
+        m.position.set(-w/2+3+k*(w-6)/5,2,1);m.visible=false;g.add(m);idols.push(m);}
+      stageIdols.push(idols);
+      venueGroup.add(g);
+      stagePos.push({x,z,w,beams,group:g});
+    }
+    // merch area
+    const lineupN=V.slots+2;const bx0=-(Math.min(lineupN,12)-1)*3.2;
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(lineupN,12)*6.4+8,22),new THREE.MeshLambertMaterial({color:0x2a1a40}));floor.rotation.x=-Math.PI/2;floor.position.set(0,0.02,33);venueGroup.add(floor);
+    const ml=label('物販・特典会エリア','#ffe14d',56);ml.position.set(0,7,26);venueGroup.add(ml);
+    for(let i=0;i<lineupN;i++){
+      const row=i<12?0:1;const x=bx0+(i%12)*6.4,z=30+row*8;
+      const tbl=new THREE.Mesh(new THREE.BoxGeometry(4.5,1,1.6),new THREE.MeshLambertMaterial({color:0xdddddd}));tbl.position.set(x,0.5,z);venueGroup.add(tbl);
+      const ban=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.6,0.15),new THREE.MeshLambertMaterial({color:0x444444,emissive:0x000000}));ban.position.set(x,2.6,z+0.9);venueGroup.add(ban);
+      const id=new THREE.Mesh(new THREE.ConeGeometry(0.45,1,8),new THREE.MeshLambertMaterial({color:0xffffff}));id.position.set(x,1.5,z+1.6);id.visible=false;venueGroup.add(id);
+      boothPos.push({x,z:z-3});boothMeshes.push({ban,id});
+    }
+    // entrance gate
+    const gate=new THREE.Mesh(new THREE.BoxGeometry(14,7,1),new THREE.MeshLambertMaterial({color:0x5a2d80,emissive:0x220a33}));gate.position.set(60,3.5,10);gate.rotation.y=Math.PI/2;venueGroup.add(gate);
+    const gl=label('ENTRANCE','#ffffff',44);gl.position.set(60,8.5,10);venueGroup.add(gl);
+    const sc=n===1?0.75:n===2?1:1.25;camera.position.set(2*sc,68*sc,62*sc);controls.target.set(0,0,-2);
+    agents=[];setCrowd(30);sync();
+  }
+  function setCrowd(n){
+    n=Math.min(MAXC,n);
+    while(agents.length<n){const a={x:rnd(40,58),z:rnd(-5,25),tx:0,tz:0,c:pick(FAN_COLORS),fav:null,chaos:0,jump:0,retarget:0,speed:rnd(3,6)};a.tx=a.x;a.tz=a.z;agents.push(a);}
+    agents.length=n;
+  }
+  function syncGuards(){
+    if(!S||!S.venue)return;const n=Math.min(MAXG,GUARDS_PER_LV[S.sec]*VENUES[S.venue].stages);
+    while(guards.length<n){guards.push({x:rnd(-30,30),z:rnd(-15,25),tx:0,tz:0,busy:0});}
+    guards.length=n;
+  }
+  function sync(){syncGuards();
+    if(!S||!S.venue)return;
+    // booth labels/colors
+    const lineup=S.slots.length?S.slots.filter(s=>s.g!=null).map(s=>S.groups.find(g=>g.id===s.g)):[];
+    boothMeshes.forEach((b,i)=>{const g=lineup[i];if(g&&!g.canceled){b.ban.material.color.setHex(g.color);b.ban.material.emissive.setHex(g.color).multiplyScalar(0.3);g.booth=i;}else{b.ban.material.color.setHex(0x333333);b.ban.material.emissive.setHex(0);}});
+  }
+  function startDay(){
+    const n=clamp(Math.round(D.att/(VENUES[S.venue].scale*4.5)),40,MAXC);setCrowd(n);
+    const lineup=S.groups.filter(g=>g.inLineup&&!g.canceled);const tot=lineup.reduce((a,g)=>a+g.pop,0);
+    agents.forEach(a=>{let r=R()*tot;for(const g of lineup){r-=g.pop;if(r<=0){a.fav=g.id;break;}}a.x=rnd(55,62);a.z=rnd(0,20);});
+    sync();
+  }
+  function reset(){agents=[];guards=[];incidents.forEach(i=>scene.remove(i.g));incidents=[];setCrowd(0);}
+  function incident(bad,kind,g){
+    if(!agents.length&&!stagePos.length)return;
+    let x,z;
+    if(kind==='major'){x=pick(stagePos).x+rnd(-5,5);z=-14+rnd(-2,4);}
+    else if(['block','guerrilla','longtalk','resale','cut'].includes(kind)&&boothPos.length){const b=pick(boothPos);x=b.x+rnd(-2,2);z=b.z+rnd(-2,2);}
+    else if(agents.length){const a=pick(agents);x=a.x;z=a.z;}
+    else{x=rnd(-20,20);z=rnd(-15,10);}
+    const grp=new THREE.Group();grp.position.set(x,0.1,z);
+    const col=bad?(kind==='major'?0xff0000:0xff3030):0x3fa0ff;
+    const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.9}));ring.rotation.x=-Math.PI/2;grp.add(ring);
+    const ex=new THREE.Mesh(exGeo,new THREE.MeshBasicMaterial({color:col}));ex.position.y=4;ex.rotation.x=Math.PI;grp.add(ex);
+    if(kind==='major'){grp.scale.setScalar(3);}
+    scene.add(grp);incidents.push({g:grp,life:bad?6:3,bad,ring,ex});
+    if(bad){
+      // nearby agents go chaos
+      agents.forEach(a=>{const d=Math.hypot(a.x-x,a.z-z);if(d<(kind==='major'?14:7)){a.chaos=rnd(3,6);if(kind==='dive'||kind==='mosh'||kind==='major')a.jump=rnd(1.5,3);}});
+      if(kind==='dive'&&agents.length){const a=pick(agents);a.chaos=6;a.jump=4;const st=pick(stagePos);a.tx=st.x+rnd(-4,4);a.tz=st.z+9;}
+    }
+    // guard responds
+    const free=guards.filter(q=>q.busy<=0);if(free.length){free.sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z));const gd=free[0];gd.tx=x;gd.tz=z;gd.busy=5;}
+  }
+  let last=performance.now(),acc=0;
+  function nowStages(){
+    if(!S||!S.slots)return [];
+    return S.slots.filter(s=>s.status==='live');
+  }
+  function targetFor(a){
+    const live=nowStages();
+    const idx=s=>stagePos[s.stage];
+    if(S.phase!=='day'){return {x:rnd(-30,45),z:rnd(-12,24)};}
+    const favLive=live.find(s=>s.g===a.fav&&(s.fill==='group'||s.fill==='sub'));
+    if(favLive){const p=idx(favLive);return {x:p.x+rnd(-p.w/2,p.w/2),z:p.z+10+rnd(0,6)};}
+    const fg=S.groups.find(g=>g.id===a.fav);
+    if(fg&&fg.boothFrom!=null&&D.t<fg.boothUntil&&fg.booth!=null&&boothPos[fg.booth]&&R()<0.85){const b=boothPos[fg.booth];return {x:b.x+rnd(-1,1),z:b.z-rnd(0,8)};}
+    const real=live.filter(s=>s.fill==='group'||s.fill==='sub');
+    if(real.length&&R()<0.7){const p=idx(pick(real));return {x:p.x+rnd(-p.w/2-3,p.w/2+3),z:p.z+11+rnd(0,16)};}
+    return {x:rnd(-35,55),z:rnd(-5,25)};
+  }
+  function frame(){
+    requestAnimationFrame(frame);
+    const now=performance.now();let dt=Math.min(0.1,(now-last)/1000);last=now;const time=now/1000;
+    // sim clock
+    if(S&&S.phase==='day'&&D&&!D.finished&&D.speed>0){acc+=dt*D.speed;let k=0;while(acc>=1&&k<50){acc-=1;stepMinute();k++;if(D.finished)break;}
+      if(Math.floor(time*4)!==frame.lh){frame.lh=Math.floor(time*4);if(S.phase==='day')updateHud();}}
+    const simDt=dt*(S&&S.phase==='day'&&D?Math.max(1,D.speed/2):1);
+    // stages
+    const live=nowStages();
+    stagePos.forEach((p,si)=>{
+      const sl=live.find(s=>s.stage===si);const g=sl&&(sl.fill==='group'||sl.fill==='sub')?S.groups.find(x=>x.id===sl.g):null;
+      const key=g?g.id:(sl?sl.fill:'none');
+      if(p.key!==key){p.key=key;
+        setLabel(stageLabels[si],g?`♪ ${g.name}`:sl&&sl.fill==='mc'?'主催者トーク中…':sl&&sl.fill==='empty'?'（穴）':S.phase==='day'?'転換中':'準備中',g?'#'+g.color.toString(16).padStart(6,'0'):'#ffe14d');
+        stageIdols[si].forEach((m,k)=>{m.visible=!!g&&k<g.members;if(g){m.children[0].material.color.setHex(g.color);}});
+        if(sl&&sl.fill==='mc'){stageIdols[si][2].visible=true;stageIdols[si][2].children[0].material.color.setHex(0x555555);}
+      }
+      stageIdols[si].forEach((m,k)=>{if(m.visible){m.position.y=2+Math.abs(Math.sin(time*6+k))*0.5;m.rotation.y=Math.sin(time*2+k)*0.6;}});
+      p.beams.forEach((b,k)=>{b.rotation.z=Math.sin(time*(1+k*0.3)+k)*0.5;b.material.opacity=g?0.18+0.08*Math.sin(time*8+k):0.05;});
+    });
+    // booths idols
+    if(S&&S.phase==='day'&&D){boothMeshes.forEach((b,i)=>{const g=S.groups.find(x=>x.booth===i&&x.inLineup&&!x.canceled);const on=g&&g.boothFrom!=null&&D.t>=g.boothFrom&&D.t<g.boothUntil;b.id.visible=!!on;if(on)b.id.material.color.setHex(g.color);});}
+    // agents
+    for(let i=0;i<agents.length;i++){
+      const a=agents[i];a.retarget-=simDt;
+      if(a.retarget<=0){const t=targetFor(a);a.tx=t.x;a.tz=t.z;a.retarget=rnd(3,8);}
+      let dx=a.tx-a.x,dz=a.tz-a.z;const d=Math.hypot(dx,dz);
+      let sp=a.speed*(a.chaos>0?2.2:1);
+      if(d>0.3){a.x+=dx/d*Math.min(d,sp*simDt);a.z+=dz/d*Math.min(d,sp*simDt);}
+      if(a.chaos>0){a.chaos-=dt;a.x+=rnd(-1,1)*8*dt;a.z+=rnd(-1,1)*8*dt;}
+      if(a.jump>0)a.jump-=dt;
+      const y=a.jump>0?Math.abs(Math.sin(time*7+i))*2.2+ (a.jump>3?2:0):(S&&S.phase==='day'&&live.length?Math.abs(Math.sin(time*5+i*0.7))*0.25:0);
+      dummy.position.set(a.x,y,a.z);dummy.rotation.set(a.chaos>0?Math.sin(time*10+i)*0.4:0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();
+      crowdBody.setMatrixAt(i,dummy.matrix);crowdHead.setMatrixAt(i,dummy.matrix);
+      tmpC.setHex(a.chaos>0?0xff2020:(a.fav!=null&&S.groups[a.fav]&&live.some(s=>s.g===a.fav)?S.groups[a.fav].color:a.c));
+      crowdBody.setColorAt(i,tmpC);
+    }
+    crowdBody.count=crowdHead.count=agents.length;crowdBody.instanceMatrix.needsUpdate=crowdHead.instanceMatrix.needsUpdate=true;if(crowdBody.instanceColor)crowdBody.instanceColor.needsUpdate=true;
+    // guards
+    for(let i=0;i<guards.length;i++){const q=guards[i];q.busy-=dt;
+      if(q.busy<=0&&R()<0.01){q.tx=rnd(-35,35);q.tz=rnd(-18,28);}
+      const dx=q.tx-q.x,dz=q.tz-q.z,d=Math.hypot(dx,dz);if(d>0.3){const s=(q.busy>0?9:2.5)*simDt;q.x+=dx/d*Math.min(d,s);q.z+=dz/d*Math.min(d,s);}
+      dummy.position.set(q.x,0,q.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();guardBody.setMatrixAt(i,dummy.matrix);guardHead.setMatrixAt(i,dummy.matrix);}
+    guardBody.count=guardHead.count=guards.length;guardBody.instanceMatrix.needsUpdate=guardHead.instanceMatrix.needsUpdate=true;
+    // incidents
+    for(let i=incidents.length-1;i>=0;i--){const it=incidents[i];it.life-=dt;it.ring.scale.setScalar(1+0.3*Math.sin(time*10));it.ex.position.y=4+Math.sin(time*6)*0.5;it.ex.rotation.y+=dt*3;
+      it.ring.material.opacity=Math.min(0.9,it.life/2);if(it.life<=0){scene.remove(it.g);incidents.splice(i,1);}}
+    controls.autoRotate=!(S&&S.phase==='day');controls.update();renderer.render(scene,camera);
+  }
+  requestAnimationFrame(frame);
+  // idle title crowd
+  return {build,sync,startDay,incident,reset,_dbg:()=>({agents:agents.length,guards:guards.length,incidents:incidents.length})};
+})();
+
+S={fest:1,fund:5000000,rep:50,history:[],phase:'title',groups:[],slots:[]};
+render();
+window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,applyDayFee,expectedMerchBase};
+</script>
+</body>
+</html>
