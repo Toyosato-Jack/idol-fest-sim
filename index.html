@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>課金フェス運営シミュレーター 〜推しは金で買え〜</title>
 <style>
@@ -38,18 +38,53 @@ input[type=number],.nin{font-family:inherit;background:#24123a;color:#fff;border
 #hud .row{display:flex;justify-content:space-between;margin:3px 0}
 #tt{font-size:11.5px} #tt .live{color:var(--yel);font-weight:700} #tt .done{opacity:.45} #tt .hole{color:#ff6b6b}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#a0142c;color:#fff;padding:10px 18px;border-radius:10px;font-weight:900;z-index:9;display:none;font-size:15px;box-shadow:0 0 20px #f00}
+
 .big{font-size:42px;font-weight:900;color:var(--yel);text-align:center;margin:6px 0}
 .sliderval{font-size:22px;font-weight:900;color:var(--yel)}
+.fsbtn,.laybtn,.dockbtn,.iconbtn{background:rgba(58,29,92,.85);border:1px solid #6a3d90;color:#fff;padding:4px 9px;font-size:12px;margin:0 2px;border-radius:8px;min-height:32px}
+#docks{display:none;align-items:center;gap:2px;margin-left:8px}
+#docks button.sel,#tabbar button.sel{outline:2px solid var(--yel)}
+#volWrap{display:inline-flex;align-items:center;gap:4px;margin-left:6px}
+#vol{width:72px;vertical-align:middle}
+#tabbar{display:none;position:fixed;left:0;right:0;bottom:0;height:52px;background:#140826;border-top:2px solid var(--pink);z-index:8;justify-content:space-around;align-items:stretch;padding-bottom:env(safe-area-inset-bottom,0)}
+#tabbar button{flex:1;margin:4px;font-size:14px;min-height:44px}
+body.fs #top{background:rgba(20,8,38,.78)}
+body.fs #panel,body.fs #hud,body.fs #log{background:rgba(14,8,28,.82)}
+#panel.collapsed,#hud.collapsed,#log.collapsed{display:none !important}
+body.mobile{font-size:16px}
+body.mobile #top{height:auto;min-height:44px;flex-wrap:wrap;gap:6px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top,0px))}
+body.mobile #c3d{top:var(--topH,52px);bottom:52%;left:0;right:0}
+body.mobile.sheets-hidden #c3d{bottom:52px}
+body.mobile #panel,body.mobile #hud,body.mobile #log{
+  left:0;right:0;width:100%;top:auto;bottom:52px;max-height:48%;
+  border-radius:16px 16px 0 0;padding:12px 14px 16px;
+}
+body.mobile #toast{left:50%;top:auto;bottom:56%;transform:translateX(-50%)}
+body.mobile button{min-height:44px;padding:10px 14px;font-size:15px}
+body.mobile button.main{font-size:17px;padding:14px 16px}
+body.mobile input[type=range]{min-height:28px}
+body.mobile table{font-size:13px}
+body.mobile .big{font-size:34px}
+body.mobile #vol{width:58px}
+body{touch-action:manipulation}
+button,input,select{touch-action:manipulation}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="c3d"></div>
-<div id="top"><span class="logo">★課金フェス運営シミュレーター</span><span>第<b id="tFest">1</b>回</span><span>資金 <b id="tFund">-</b></span><span>評判 <b id="tRep">-</b></span><span id="tPhase" style="margin-left:auto;color:var(--cyan)"></span></div>
+<div id="top"><span class="logo">★課金フェス運営シミュレーター</span><span>第<b id="tFest">1</b>回</span><span>資金 <b id="tFund">-</b></span><span>評判 <b id="tRep">-</b></span>
+<span id="docks"><button type="button" class="dockbtn" id="dockPanel">運営</button><button type="button" class="dockbtn" id="dockHud">状況</button><button type="button" class="dockbtn" id="dockLog">ログ</button></span>
+<span id="volWrap"><button type="button" class="iconbtn" id="mutBtn" title="ミュート">🔊</button><input type="range" id="vol" min="0" max="1" step="0.01" value="0.42"></span>
+<button type="button" class="laybtn" id="layBtn">スマホ表示</button>
+<button type="button" class="fsbtn" id="fsBtn">全画面</button>
+<span id="tPhase" style="margin-left:auto;color:var(--cyan)"></span></div>
 <div id="panel"></div>
 <div id="hud"></div>
 <div id="log"></div>
 <div id="toast"></div>
+<div id="tabbar"><button type="button" data-tab="panel">運営</button><button type="button" data-tab="hud">状況</button><button type="button" data-tab="log">ログ</button></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -94,6 +129,391 @@ const ITEMS=[
 ];
 const STREAM_CUT=0.25;
 
+// ============ layout / fullscreen / audio ============
+const LS={layout:'ifs-layout',vol:'ifs-vol',mute:'ifs-mute'};
+let layoutPref=localStorage.getItem(LS.layout)||'auto';
+function isMobileLayout(){
+  if(layoutPref==='mobile') return true;
+  if(layoutPref==='pc') return false;
+  const touch=(navigator.maxTouchPoints||0)>0 || matchMedia('(pointer:coarse)').matches;
+  return innerWidth<=820 || (touch && innerWidth<=1100);
+}
+function isFs(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function enterFullscreen(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen;
+  if(!fn) return;
+  try{const p=fn.call(el); if(p&&p.then) p.then(()=>{if(S&&S.phase==='day') setDayUI(true,true); resizeAll();}).catch(()=>{});}
+  catch(e){}
+}
+function exitFullscreen(){
+  const fn=document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen;
+  if(!fn||!isFs()) return;
+  try{const p=fn.call(document); if(p&&p.then) p.catch(()=>{});}catch(e){}
+}
+function toggleFullscreen(){ if(isFs()) exitFullscreen(); else enterFullscreen(); }
+function applyLayout(){
+  const mob=isMobileLayout();
+  document.body.classList.toggle('mobile', mob);
+  if($('layBtn')) $('layBtn').textContent=mob?'PC表示':'スマホ表示';
+  if($('tabbar')) $('tabbar').style.display=mob?'flex':'none';
+  layoutChrome();
+  resizeAll();
+}
+function layoutChrome(){
+  const th=$('top')?$('top').offsetHeight:44;
+  document.documentElement.style.setProperty('--topH',th+'px');
+  const allCol=['panel','hud','log'].every(id=>$(id)&&$(id).classList.contains('collapsed'));
+  document.body.classList.toggle('sheets-hidden', allCol && document.body.classList.contains('mobile'));
+}
+function resizeAll(){ layoutChrome(); try{ scene3d&&scene3d.resize&&scene3d.resize(); }catch(e){} }
+function syncFsChrome(){
+  document.body.classList.toggle('fs', isFs());
+  if($('fsBtn')) $('fsBtn').textContent=isFs()?'解除':'全画面';
+  resizeAll();
+}
+function syncDockBtns(){
+  [['dockPanel','panel'],['dockHud','hud'],['dockLog','log']].forEach(([b,id])=>{
+    const el=$(b); if(!el)return;
+    const open=$(id)&&!$(id).classList.contains('collapsed')&&$(id).style.display!=='none';
+    el.classList.toggle('sel',!!open);
+  });
+  document.querySelectorAll('#tabbar [data-tab]').forEach(b=>{
+    const id=b.dataset.tab;
+    b.classList.toggle('sel', $(id)&&!$(id).classList.contains('collapsed')&&$(id).style.display!=='none');
+  });
+}
+function setCollapsed(id, col){ const el=$(id); if(!el)return; el.classList.toggle('collapsed', col); }
+function toggleDock(id){
+  const el=$(id); if(!el)return;
+  const willOpen=el.classList.contains('collapsed')||el.style.display==='none';
+  if(isMobileLayout()){
+    ['panel','hud','log'].forEach(x=>setCollapsed(x, x!==id));
+    if(willOpen) setCollapsed(id,false);
+  }else{
+    setCollapsed(id, !el.classList.contains('collapsed') && el.style.display!=='none' ? true : false);
+    if(willOpen) setCollapsed(id,false);
+  }
+  syncChrome();
+}
+function setDayUI(on, compact){
+  document.body.classList.toggle('dayui', on);
+  if($('docks')) $('docks').style.display=(!isMobileLayout()&&on)?'inline-flex':'none';
+  if(!on){
+    ['panel','hud','log'].forEach(id=>setCollapsed(id,false));
+  }else if(compact){
+    ['panel','hud','log'].forEach(id=>setCollapsed(id,true));
+  }
+  syncChrome();
+}
+function syncChrome(){
+  if(!S){ applyLayout(); return; }
+  const day=S.phase==='day', result=S.phase==='result';
+  document.body.classList.toggle('dayui', day);
+  if($('docks')) $('docks').style.display=(!isMobileLayout()&&day)?'inline-flex':'none';
+  if(!day){
+    setCollapsed('panel', false);
+    setCollapsed('hud', true);
+    if(!result) setCollapsed('log', true);
+  }
+  const show=(id,vis)=>{
+    const el=$(id); if(!el)return;
+    const hide=el.classList.contains('collapsed')||!vis;
+    el.style.display=hide?'none':'block';
+  };
+  show('hud', day);
+  show('log', day||result);
+  show('panel', true);
+  if(!day && !result) { const p=$('panel'); if(p) p.style.display='block'; }
+  layoutChrome();
+  syncDockBtns();
+  resizeAll();
+}
+function bindChrome(){
+  if($('fsBtn')) $('fsBtn').onclick=()=>toggleFullscreen();
+  if($('layBtn')) $('layBtn').onclick=()=>{
+    layoutPref=isMobileLayout()?'pc':'mobile';
+    localStorage.setItem(LS.layout, layoutPref);
+    applyLayout(); syncChrome();
+  };
+  [['dockPanel','panel'],['dockHud','hud'],['dockLog','log']].forEach(([b,id])=>{
+    if($(b)) $(b).onclick=()=>toggleDock(id);
+  });
+  document.querySelectorAll('#tabbar [data-tab]').forEach(b=>b.onclick=()=>toggleDock(b.dataset.tab));
+  if($('mutBtn')) $('mutBtn').onclick=()=>AudioSys.toggleMute();
+  if($('vol')){
+    $('vol').oninput=e=>AudioSys.setVol(+e.target.value);
+  }
+  document.addEventListener('fullscreenchange', syncFsChrome);
+  document.addEventListener('webkitfullscreenchange', syncFsChrome);
+  addEventListener('resize', ()=>{ applyLayout(); syncChrome(); });
+  addEventListener('pointerdown', ()=>AudioSys.unlock(), {passive:true});
+  AudioSys.syncUI();
+  applyLayout();
+}
+
+const AudioSys=(()=>{
+  let ctx=null, master=null, unlocked=false, muted=localStorage.getItem(LS.mute)==='1';
+  let vol=parseFloat(localStorage.getItem(LS.vol)); if(!Number.isFinite(vol)) vol=0.42;
+  let musicTimer=null, musicT=0, song=null, scene='menu', noise=null;
+  function AC(){return window.AudioContext||window.webkitAudioContext||null;}
+  function ensure(){
+    if(ctx) return ctx;
+    const C=AC(); if(!C) return null;
+    try{
+      ctx=new C();
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-18; comp.knee.value=12; comp.ratio.value=3;
+      master=ctx.createGain(); master.gain.value=muted?0:vol;
+      master.connect(comp); comp.connect(ctx.destination);
+      const n=Math.floor(ctx.sampleRate*0.4);
+      noise=ctx.createBuffer(1,n,ctx.sampleRate);
+      const d=noise.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*0.8;
+      return ctx;
+    }catch(e){ ctx=null; return null; }
+  }
+  function unlock(){
+    unlocked=true;
+    const c=ensure(); if(!c) return;
+    try{ if(c.state==='suspended') c.resume(); }catch(e){}
+    if(scene) setScene(scene);
+  }
+  function setVol(v){ vol=clamp(v,0,1); localStorage.setItem(LS.vol,String(vol)); if(master) master.gain.value=muted?0:vol; syncUI(); }
+  function toggleMute(){ muted=!muted; localStorage.setItem(LS.mute, muted?'1':'0'); if(master) master.gain.value=muted?0:vol; syncUI(); }
+  function syncUI(){
+    if($('mutBtn')) $('mutBtn').textContent=muted?'🔇':'🔊';
+    if($('vol')) $('vol').value=String(vol);
+  }
+  function out(){ return master; }
+  function envGain(t,a,d,s,peak){
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.001,peak),t+a);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001,s),t+a+d);
+    return g;
+  }
+  function kick(t,amp=0.8){
+    if(!ctx)return;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(160,t); o.frequency.exponentialRampToValueAtTime(42,t+0.1);
+    g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
+    o.connect(g); g.connect(out()); o.start(t); o.stop(t+0.24);
+  }
+  function snare(t,amp=0.28){
+    if(!ctx||!noise)return;
+    const src=ctx.createBufferSource(); src.buffer=noise;
+    const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200;
+    const g=ctx.createGain(); g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+    src.connect(f); f.connect(g); g.connect(out()); src.start(t); src.stop(t+0.14);
+  }
+  function hat(t,amp=0.08,open=false){
+    if(!ctx||!noise)return;
+    const src=ctx.createBufferSource(); src.buffer=noise;
+    const f=ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=open?6000:8000;
+    const g=ctx.createGain(); g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+(open?0.12:0.04));
+    src.connect(f); f.connect(g); g.connect(out()); src.start(t); src.stop(t+(open?0.14:0.05));
+  }
+  function bass(t,freq,dur=0.22,amp=0.18){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='square'; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=520;
+    o.connect(f); f.connect(g); g.connect(out()); o.start(t); o.stop(t+dur+0.02);
+  }
+  function lead(t,freq,dur=0.18,amp=0.11){
+    const o=ctx.createOscillator(), o2=ctx.createOscillator(), g=ctx.createGain();
+    o.type='triangle'; o2.type='square';
+    o.frequency.setValueAtTime(freq,t); o2.frequency.setValueAtTime(freq*2.002,t);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(amp,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2200;
+    o.connect(g); o2.connect(g); g.connect(f); f.connect(out());
+    o.start(t); o2.start(t); o.stop(t+dur+0.02); o2.stop(t+dur+0.02);
+  }
+  function pad(t,freq,dur=2,amp=0.04){
+    const o=ctx.createOscillator(), o2=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq*1.002;
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(amp,t+0.4); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); o2.connect(g); g.connect(out()); o.start(t); o2.start(t); o.stop(t+dur); o2.stop(t+dur);
+  }
+  function beep(t,freq,dur,amp,type='sine'){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(out()); o.start(t); o.stop(t+dur+0.02);
+  }
+  function noiseBurst(t,dur,amp,hp){
+    if(!noise)return;
+    const src=ctx.createBufferSource(); src.buffer=noise;
+    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=hp||800; f.Q.value=0.7;
+    const g=ctx.createGain(); g.gain.setValueAtTime(amp,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    src.connect(f); f.connect(g); g.connect(out()); src.start(t); src.stop(t+dur);
+  }
+  function sfxOk(level){
+    if(!ctx||muted||!unlocked) return false;
+    if(D&&D.skipping) return false;
+    if(D&&D.speed>=10 && level<2) return false;
+    return true;
+  }
+  function now(){ return ctx?ctx.currentTime:0; }
+  const major=[0,2,4,5,7,9,11];
+  const penta=[0,2,4,7,9];
+  function freq(root,semi,oct=0){ return 220*Math.pow(2,(root+semi)/12+oct); }
+  function stopMusic(){
+    if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+    song=null;
+  }
+  function setScene(name){
+    scene=name;
+    if(!ctx||!unlocked||muted) return;
+    if(name==='day'){ /* wait for startSong */ if(!song) startMenu(true); }
+    else startMenu(false);
+  }
+  function startMenu(soft){
+    stopMusic();
+    if(!ensure()||!unlocked) return;
+    song={kind:'menu', soft:!!soft, step:0, root:0};
+    const tick=()=>{
+      if(!ctx||muted||song?.kind!=='menu') return;
+      const t=now()+0.04;
+      const root=0;
+      if(song.step%4===0) pad(t, freq(root,0,-1), 3.2, soft?0.025:0.04);
+      if(song.step%4===2) pad(t, freq(root,7,-1), 3.2, soft?0.02:0.03);
+      if(song.step%2===1 && Math.random()<0.6) lead(t, freq(root, penta[song.step%5], 1), 0.6, 0.035);
+      song.step++;
+    };
+    tick(); musicTimer=setInterval(tick, 900);
+  }
+  function startSong(g, stage){
+    if(!ensure()||!unlocked) return;
+    stopMusic();
+    const seed=((g&&g.id)||0)*17+(stage||0)*3+(g&&g.name?g.name.length:0);
+    const bpm=126+(seed%6)*5;
+    const root=[0,2,3,5,7][seed%5];
+    const pat=seed%3;
+    const prog=[[0,4,7,5],[0,5,7,4],[0,7,5,2]][pat];
+    song={kind:'live', bpm, root, prog, step:0, g:g&&g.id};
+    const beat=()=>60/Math.min(song.bpm*(D&&D.speed>=10?1.12:D&&D.speed>=4?1.05:1), 170);
+    const tick=()=>{
+      if(!ctx||muted||song?.kind!=='live') return;
+      const t=now()+0.05, b=beat(), i=song.step;
+      const ch=song.prog[Math.floor(i/4)%4];
+      kick(t,0.7);
+      if(i%2===1) snare(t,0.22);
+      hat(t,0.07,false);
+      hat(t+b*0.5,0.05,i%4===3);
+      bass(t, freq(song.root, ch, -1), b*0.85, 0.16);
+      const m=penta[(i*3+ch)%penta.length];
+      lead(t, freq(song.root, m, 1), b*0.7, 0.1);
+      if(i%4===0) lead(t+b*0.5, freq(song.root, penta[(m+2)%5], 1), b*0.4, 0.07);
+      song.step++;
+    };
+    tick();
+    const loop=()=>{ if(song?.kind!=='live')return; tick(); musicTimer=setTimeout(loop, beat()*1000); };
+    musicTimer=setTimeout(loop, beat()*1000);
+  }
+  function cheer(){
+    if(!sfxOk(1)||!ensure())return;
+    const t=now();
+    noiseBurst(t,0.5,0.22,1400);
+    noiseBurst(t+0.08,0.6,0.16,900);
+    for(let i=0;i<5;i++) beep(t+i*0.03, 700+Math.random()*900, 0.12, 0.04, 'triangle');
+  }
+  function clapBurst(){
+    if(!sfxOk(0)||!ensure())return;
+    const t=now();
+    for(let i=0;i<4;i++) snare(t+i*0.09, 0.16);
+  }
+  function chaos(){
+    if(!sfxOk(1)||!ensure())return;
+    const t=now();
+    noiseBurst(t,0.7,0.28,600);
+    beep(t, 420, 0.15, 0.08, 'sawtooth');
+    beep(t+0.1, 380, 0.2, 0.06, 'sawtooth');
+  }
+  function whistle(){
+    if(!sfxOk(2)||!ensure())return;
+    const t=now();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(1400,t); o.frequency.linearRampToValueAtTime(2200,t+0.18);
+    g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+    o.connect(g); g.connect(out()); o.start(t); o.stop(t+0.36);
+  }
+  function sad(){
+    if(!sfxOk(2)||!ensure())return;
+    const t=now();
+    beep(t, 392, 0.25, 0.12); beep(t+0.22, 349, 0.3, 0.11); beep(t+0.5, 294, 0.55, 0.12);
+  }
+  function cyalume(){
+    if(!sfxOk(2)||!ensure())return;
+    const t=now();
+    noiseBurst(t,0.8,0.3,1800);
+    cheer();
+    for(let i=0;i<8;i++) beep(t+i*0.05, 523+i*40, 0.2, 0.07, 'triangle');
+    beep(t, 523, 0.4, 0.1); beep(t+0.08, 659, 0.4, 0.1); beep(t+0.16, 784, 0.5, 0.11);
+  }
+  function surf(){
+    if(!sfxOk(2)||!ensure())return;
+    const t=now();
+    noiseBurst(t,1.0,0.32,500);
+    beep(t, 200, 0.3, 0.1, 'square');
+    for(let i=0;i<6;i++){ kick(t+i*0.14, 0.5); snare(t+0.07+i*0.14, 0.12); }
+  }
+  function accident(){
+    if(!sfxOk(2)||!ensure())return;
+    const t=now();
+    noiseBurst(t,1.2,0.35,400);
+    beep(t, 180, 0.4, 0.12, 'sawtooth');
+  }
+  return {unlock,setVol,toggleMute,syncUI,setScene,startSong,stopMusic,cheer,clapBurst,chaos,whistle,sad,cyalume,surf,accident,ensure};
+})();
+
+function addAkire(n){
+  if(!D||D.finished) return;
+  const prev=D.akire||0;
+  D.akire=clamp(prev+n,0,100);
+  if(prev<85 && D.akire>=85){ D.akireSurfAt=D.t+8; triggerMatsuri(); }
+}
+function triggerMatsuri(){
+  if(!D||D.akireMatsuri) return;
+  D.akireMatsuri=true;
+  logE('🫠 呆れ度が限界突破！ 客席からオレンジのサイリウムが空へ――もう祭りである','ev-big');
+  toast('🫠 オレンジサイリウムが空を覆う！');
+  try{ scene3d.launchCyalume&&scene3d.launchCyalume(); AudioSys.cyalume(); }catch(e){}
+}
+function triggerSurf(){
+  if(!D||D.akireSurf) return;
+  D.akireSurf=true;
+  const g=pick(S.groups.filter(x=>x.inLineup&&!x.canceled))||pick(S.groups);
+  const name=g?g.name:'某グループ';
+  logE(`😎 ${name}のプロデューサーが客の頭の上に寝っ転がって移動し始めた（雲上遊泳）`,'ev-big');
+  toast('😎 プロデューサーがクラウドサーフィン！');
+  D.risk=clamp((D.risk||0)+ (S.sec<=1?16:S.sec<=2?9:4), 0, 100);
+  D.sat=clamp(D.sat+(D.akire>=95?3:-2),0,100);
+  try{ scene3d.startSurf&&scene3d.startSurf(); AudioSys.surf(); }catch(e){}
+  if(S.sec>=3){
+    D._surfStopAt=D.t+12;
+  }
+}
+function checkAkire(){
+  if(!D||D.finished) return;
+  if(D.akire>=85 && !D.akireMatsuri) triggerMatsuri();
+  if(D.akire>=85 && !D.akireSurf && D.t>=(D.akireSurfAt||0)) triggerSurf();
+  if(D._surfStopAt && D.t>=D._surfStopAt){
+    D._surfStopAt=0;
+    logE('🛡️ 警備がプロデューサーの雲上遊泳を制止した','ev-ok');
+    try{ scene3d.stopSurf&&scene3d.stopSurf(true); }catch(e){}
+  }
+}
+function forceAkireEvents(){
+  if(!D) return;
+  D.akire=100;
+  D.akireMatsuri=false; D.akireSurf=false;
+  triggerMatsuri();
+  triggerSurf();
+}
+
+
 // ============ state ============
 let S=null;
 function newGame(){
@@ -124,20 +544,20 @@ function topbar(){
 }
 function render(){
   topbar();
-  $('hud').style.display=S.phase==='day'?'block':'none';
-  $('log').style.display=(S.phase==='day'||S.phase==='result')?'block':'none';
   ({venue:renderVenue,prep:renderPrep,lineup:renderLineup,eve:renderEve,day:renderDayPanel,result:renderResult,over:renderOver,title:renderTitle})[S.phase]();
+  syncChrome();
   scene3d.sync();
+  try{ AudioSys.setScene(S.phase==='day'?'day':'menu'); }catch(e){}
 }
 function renderTitle(){
   panel.innerHTML=`<h2>課金フェス運営シミュレーター</h2>
   <p>あなたは弱小イベンター。アイドルフェスを開催し、<b>黒字</b>と<b>評判</b>を両立せよ。</p>
   <div class="card"><b>① 配信課金で出演順が決まる</b><br><span class="small">4週間の配信バトル。課金ポイント上位ほどMAINステージ・長い持ち時間・トリへ。主催は「煽りアイテム」で課金を加速できる（副作用あり）。</span></div>
-  <div class="card"><b>② 前日の物販手数料</b><br><span class="small">赤字見込みなら直前でも、％でも「1組あたり○円」の定額でも手数料を上げられる（グループ別の上書きも可）。信用度の低いグループは「聞いてないです」と直前キャンセル。当日の途中変更もできるが、反発はより大きい。</span></div>
+  <div class="card"><b>② 前日の物販手数料</b><br><span class="small">赤字見込みなら直前でも、％でも「1組あたり○円」の定額でも手数料を上げられる（グループ別の上書きも可）。信用度の低いグループは「聞いてないです」と直前キャンセル。開催後の手数料変更はできません。</span></div>
   <div class="card"><b>③ 警備は予算次第</b><br><span class="small">ケチると客と一部グループが無法地帯でやりたい放題。事故が起きれば賠償と炎上。</span></div>
   <p class="small">※フィクションです。実在の団体・人物とは関係ありません。</p>
   <button class="main" id="bStart">フェスを企画する</button>`;
-  $('bStart').onclick=newGame;
+  $('bStart').onclick=()=>{AudioSys.unlock();newGame();};
 }
 function renderVenue(){
   let h=`<h2>第${S.fest}回 フェス企画会議</h2><p>まずは会場を押さえる（3ヶ月前）。会場費は即支払い。資金の40%以上がないと押さえられません。</p>`;
@@ -316,9 +736,7 @@ function cancelProb(g,rate,midHike){
   return clamp(p,0.01,0.98);
 }
 function previewCancel(g){
-  const r=draftRate(g);
-  const hike=S.phase==='day'&&r>effectiveRate(g)+0.02;
-  return cancelProb(g,r,hike);
+  return cancelProb(g,draftRate(g),false);
 }
 function projection(){
   const V=VENUES[S.venue];const lineup=S.groups.filter(g=>g.inLineup&&!g.canceled);
@@ -541,14 +959,25 @@ function fillHole(i,mode){
 // ============ DAY SIM ============
 let D=null;
 function startDay(){
+  AudioSys.unlock();
+  enterFullscreen();
   S.phase='day';const V=VENUES[S.venue];
-  D={t:DAY_START,speed:4,paused:false,sat:70,risk:0,events:0,caught:0,majors:0,damage:0,annUntil:0,annCd:0,end:Math.max(...S.slots.map(s=>s.end))+30,att:Math.max(10,S.sold-S.refund),log:[],chaos:0,finished:false,emergency:0};
+  const holes0=S.slots.filter(s=>s.fill==='empty').length;
+  const cans0=S.groups.filter(g=>g.inLineup&&g.canceled).length;
+  const ers=S.groups.filter(g=>g.inLineup&&!g.canceled).map(g=>effectiveRate(g));
+  const er0=ers.length?Math.max(...ers):S.fee;
+  const ak0=clamp(6+cans0*6+holes0*5+(er0>0.3?(er0-0.3)*50:0),0,70);
+  D={t:DAY_START,speed:4,paused:false,sat:70,risk:0,events:0,caught:0,majors:0,damage:0,annUntil:0,annCd:0,end:Math.max(...S.slots.map(s=>s.end))+30,att:Math.max(10,S.sold-S.refund),log:[],chaos:0,finished:false,emergency:0,akire:ak0,akireMatsuri:false,akireSurf:false,akireSurfAt:DAY_START+99,skipping:false,_surfStopAt:0};
+  if(D.akire>=85) D.akireSurfAt=D.t+8;
   $('log').innerHTML='';
   logE(`🎉 開場！ 来場者${D.att}人。${SEC_LV[S.sec].name}（${SEC_LV[S.sec].desc}）`,'ev-good');
-  logE(`💴 物販手数料：${feeLabelShort()}`,'ev-ok');
+  logE(`💴 物販手数料：${feeLabelShort()}（開催中は変更不可）`,'ev-ok');
+  if(D.akire>=20) logE(`🫠 開場時点の呆れ度 ${Math.round(D.akire)}。この空気、すでに予断を許しません`);
   S.groups.forEach(g=>{g.merch=0;g.feePaid=0;g.merchMul=1-g.chekiPen;g.leftEarly=false;});
-  S.draft=null;ensureDraft();
+  S.draft=null;
+  setDayUI(true, false);
   scene3d.startDay();render();
+  try{ AudioSys.setScene('day'); }catch(e){}
 }
 function logE(t,c=''){
   const el=document.createElement('div');el.className=c;el.textContent=`[${hm(D.t)}] ${t}`;$('log').prepend(el);
@@ -586,20 +1015,22 @@ function stepMinute(){
         let pNoShow=0; if(g.fatigue>=50)pNoShow+=0.15;
         const er=effectiveRate(g);
         if(g.trust<30&&er>0.25)pNoShow+=0.12;
-        if(g.midFeeAnger)pNoShow+=0.22+clamp(er-0.2,0,0.5);
         if(er>1)pNoShow+=0.15;
-        if(R()<pNoShow){sl.fill='empty';g.canceled=true;const why=g.midFeeAnger?'「手数料の途中変更、承服できません」':g.fatigue>=50?'耐久配信の反動で喉が死亡':'「会場に着けません」';logE(`😱 ${g.name}が当日ドタキャン（${why}）`,'ev-big');toast(`${g.name} 当日ドタキャン！`);}
+        if(R()<pNoShow){sl.fill='empty';g.canceled=true;const why=g.fatigue>=50?'耐久配信の反動で喉が死亡':'「会場に着けません」';logE(`😱 ${g.name}が当日ドタキャン（${why}）`,'ev-big');toast(`${g.name} 当日ドタキャン！`);addAkire(8);try{AudioSys.sad();}catch(e){}}
       }
       sl.status='live';
       if(sl.fill==='group'||sl.fill==='sub'){const g=S.groups.find(x=>x.id===sl.g);logE(`🎤 ${STAGE_NAMES[sl.stage]}: ${g.name}${sl.tori?'（トリ）':''} 開始`,'ev-good');
-        if(g.sotsuLie&&R()<1){g.sotsuLie=false;S.rep=clamp(S.rep-5,0,100);logE(`🤥 ${g.name}「卒業？しませんけど？」匂わせが嘘とバレて主催も叩かれる 評判-5`,'ev-bad');}}
-      else if(sl.fill==='mc')logE(`🎙️ ${STAGE_NAMES[sl.stage]}: 主催者が場繋ぎトーク（客は無風）`);
-      else logE(`🕳️ ${STAGE_NAMES[sl.stage]}: タイムテーブルに穴。客が手持ち無沙汰`,'ev-bad');
+        try{AudioSys.startSong(g,sl.stage);AudioSys.cheer();}catch(e){}
+        if(g.sotsuLie&&R()<1){g.sotsuLie=false;S.rep=clamp(S.rep-5,0,100);logE(`🤥 ${g.name}「卒業？しませんけど？」匂わせが嘘とバレて主催も叩かれる 評判-5`,'ev-bad');addAkire(4);}}
+      else if(sl.fill==='mc'){logE(`🎙️ ${STAGE_NAMES[sl.stage]}: 主催者が場繋ぎトーク（客は無風）`);addAkire(3);try{AudioSys.stopMusic();AudioSys.setScene('day');}catch(e){}}
+      else {logE(`🕳️ ${STAGE_NAMES[sl.stage]}: タイムテーブルに穴。客が手持ち無沙汰`,'ev-bad');addAkire(6);try{AudioSys.sad();}catch(e){}}
     }
     if(sl.status==='live'&&t>=sl.end){
       sl.status='done';
       if(sl.fill==='group'||sl.fill==='sub'){const g=S.groups.find(x=>x.id===sl.g);
-        const perf=(g.pop-45)/22-(g.fatigue/40)+(sl.tori?1:0)+rnd(-0.5,0.8);g.perf=perf;D.sat+=perf;g.boothUntil=t+50;g.boothFrom=t;}
+        const perf=(g.pop-45)/22-(g.fatigue/40)+(sl.tori?1:0)+rnd(-0.5,0.8);g.perf=perf;D.sat+=perf;g.boothUntil=t+50;g.boothFrom=t;
+        addAkire(perf>1.5?-2.5:perf>0.4?-1:0.8);
+        try{AudioSys.cheer();AudioSys.clapBurst();}catch(e){}}
       else if(sl.fill==='mc')D.sat-=1.5; else D.sat-=4;
     }
   }
@@ -634,33 +1065,36 @@ function stepMinute(){
   D.risk=Math.max(0,D.risk-(0.1+eff*0.5));
   if(D.risk>=100){
     D.majors++;const cost=Math.round(450000*V.scale);D.damage+=cost;S.rep=clamp(S.rep-8,0,100);D.sat-=8;D.risk=35;
-    logE(`🚑 重大事故！ 将棋倒しでけが人、救急搬送。治療費・補償 ${yen(cost)}、評判-8`,'ev-big');toast('🚑 重大事故発生！');scene3d.incident(true,'major');
+    logE(`🚑 重大事故！ 将棋倒しでけが人、救急搬送。治療費・補償 ${yen(cost)}、評判-8`,'ev-big');toast('🚑 重大事故発生！');scene3d.incident(true,'major');addAkire(14);try{AudioSys.accident();}catch(e){}
   }
   if(S.sec===4&&t%60===0)D.sat-=0.4; // over-strict
+  if(D.sat<40) addAkire(D.sat<25?0.16:0.08);
+  else if(D.sat>75 && t%5===0) addAkire(-0.15);
   D.sat=clamp(D.sat,0,100);
   D.t++;
+  checkAkire();
   if(D.t>=D.end)finishDay();
 }
 function fireEvent(e,g,eff,live){
   const caught=R()<(g?eff*0.7:eff);
   const who=g?g.name:'客';
-  if(caught){D.caught++;logE(`🛡️ 警備が阻止: ${g?g.name+e.t:e.t}`,'ev-ok');scene3d.incident(false,e.kind,g);return;}
+  if(caught){D.caught++;logE(`🛡️ 警備が阻止: ${g?g.name+e.t:e.t}`,'ev-ok');scene3d.incident(false,e.kind,g);addAkire(-0.4);try{AudioSys.whistle();}catch(e){}return;}
   D.events++;
   if(!g){
     D.sat+=e.sat;D.risk+=e.risk;S.rep=clamp(S.rep+e.rep,0,100);
     if(e.merch){const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled));if(tg)tg.merchMul=Math.max(0.3,tg.merchMul+e.merch);}
-    logE(`🚨 ${e.t}`,'ev-bad');D.chaos+=0.05;
+    logE(`🚨 ${e.t}`,'ev-bad');D.chaos+=0.05;addAkire(e.risk?2.2:1.4);try{AudioSys.chaos();}catch(err){}
   }else{
     switch(e.kind){
       case 'over':{const sl=live||S.slots.find(s=>s.g===g.id);const k=rint(3,8);
         sl.end+=k;S.slots.filter(s=>s.stage===sl.stage&&s.start>=sl.start&&s!==sl).forEach(s=>{s.start+=k;s.end+=k;});
         D.end=Math.max(D.end,Math.max(...S.slots.map(s=>s.end))+30);D.sat-=1.5;S.rep=clamp(S.rep-0.5,0,100);
-        logE(`⏰ ${g.name}${e.t}→ 後続が${k}分押し`,'ev-bad');break;}
-      case 'block':{const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled&&x!==g));if(tg){tg.merchMul=Math.max(0.3,tg.merchMul-0.08);logE(`🚫 ${g.name}${e.t}（被害: ${tg.name} 物販-8%）`,'ev-bad');}S.rep=clamp(S.rep-0.5,0,100);break;}
-      case 'longtalk':D.sat-=1;D.risk+=3;logE(`💬 ${g.name}${e.t}`,'ev-bad');break;
-      case 'incite':D.risk+=14;D.sat-=0.5;D.chaos+=0.15;logE(`📣 ${g.name}${e.t}→ ダイバー続出`,'ev-bad');scene3d.incident(true,'dive');scene3d.incident(true,'dive');break;
-      case 'guerrilla':g.feeEvade+=0.25;logE(`🧳 ${g.name}${e.t}（手数料収入-25%）`,'ev-bad');break;
-      case 'noise':D.sat-=1;logE(`🔊 ${g.name}${e.t}`,'ev-bad');break;
+        logE(`⏰ ${g.name}${e.t}→ 後続が${k}分押し`,'ev-bad');addAkire(2.5);try{AudioSys.chaos();}catch(err){}break;}
+      case 'block':{const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled&&x!==g));if(tg){tg.merchMul=Math.max(0.3,tg.merchMul-0.08);logE(`🚫 ${g.name}${e.t}（被害: ${tg.name} 物販-8%）`,'ev-bad');}S.rep=clamp(S.rep-0.5,0,100);addAkire(2);break;}
+      case 'longtalk':D.sat-=1;D.risk+=3;logE(`💬 ${g.name}${e.t}`,'ev-bad');addAkire(1.5);break;
+      case 'incite':D.risk+=14;D.sat-=0.5;D.chaos+=0.15;logE(`📣 ${g.name}${e.t}→ ダイバー続出`,'ev-bad');scene3d.incident(true,'dive');scene3d.incident(true,'dive');addAkire(4);try{AudioSys.chaos();}catch(err){}break;
+      case 'guerrilla':g.feeEvade+=0.25;logE(`🧳 ${g.name}${e.t}（手数料収入-25%）`,'ev-bad');addAkire(2);break;
+      case 'noise':D.sat-=1;logE(`🔊 ${g.name}${e.t}`,'ev-bad');addAkire(1.2);break;
     }
   }
   scene3d.incident(true,e.kind,g);
@@ -679,80 +1113,29 @@ function finishDay(){
   S.fund+=dayNet;
   const repDelta=(D.sat-60)/3;S.rep=clamp(S.rep+repDelta,0,100);
   const total=S.streamIncome+ticket+feeInc-V.cost-S.itemCost-gala-sec-D.damage;
-  S.res={merchTotal,feeInc,selfPay,feeLabel:feeLabelShort(),ticket,gala,sec,damage:D.damage,total,repDelta,sat:D.sat,events:D.events,caught:D.caught,majors:D.majors};
-  S.history.push({fest:S.fest,venue:V.name,total,sat:Math.round(D.sat)});
-  S.phase='result';render();
+  S.res={merchTotal,feeInc,selfPay,feeLabel:feeLabelShort(),ticket,gala,sec,damage:D.damage,total,repDelta,sat:D.sat,akire:D.akire,events:D.events,caught:D.caught,majors:D.majors};
+  S.history.push({fest:S.fest,venue:V.name,total,sat:Math.round(D.sat),akire:Math.round(D.akire)});
+  S.phase='result';
+  try{AudioSys.stopMusic();AudioSys.setScene('menu');}catch(e){}
+  setDayUI(false,false);
+  exitFullscreen();
+  render();
 }
 function renderDayPanel(){
-  ensureDraft();
   panel.innerHTML=`<h2>フェス当日</h2>
-  <p>時間を進めて見守れ。3Dの<b class="bad">赤い騒ぎ</b>が無法地帯の証。黄色ベストが警備員。</p>
+  <p>時間を進めて見守れ。3Dの<b class="bad">赤い騒ぎ</b>が無法地帯の証。黄色ベストが警備員。全画面では上の「運営／状況／ログ」でパネルを開閉できます。</p>
   <div><button data-sp="0">⏸</button><button data-sp="2">▶ 等速</button><button data-sp="4" class="sel">▶▶ 2倍</button><button data-sp="10">▶▶▶ 5倍</button><button id="bSkip" class="danger">⏭ 最後まで早送り</button></div>
   <h3>🧯 緊急対応</h3>
   <button id="bAnn2">📢 注意アナウンス（無料・15分間迷惑行為半減）</button>
   <button id="bEmg">🦺 警備を緊急増員（+1Lv / ${yen(VENUES[S.venue].secCost*1.5)}）</button>
-  <h3>💴 物販手数料（途中変更可）</h3>
-  <p class="small">いまから先の物販に適用。途中で上げると、未出演組の当日ドタキャン・特典会の途中帰宅リスクが跳ね上がります。</p>
-  <p class="small">現行: <b id="feeLive">${feeLabelShort()}</b></p>
-  ${feeEditorHtml(true)}
-  <button class="danger" id="bFeeApply">この内容で通知して適用</button>
+  <h3>💴 物販手数料</h3>
+  <p id="feeLive">物販手数料：${feeLabelShort()}（開催中は変更不可）</p>
   <h3>🗓 タイムテーブル</h3><div id="tt"></div>`;
   panel.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{D.speed=+b.dataset.sp;panel.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('sel',x===b));});
-  $('bSkip').onclick=()=>{while(!D.finished)stepMinute();};
-  $('bAnn2').onclick=()=>{if(D.t<D.annCd)return toast('アナウンスはまだ使えません');D.annUntil=D.t+15;D.annCd=D.t+30;logE('📢 「迷惑行為は退場とさせていただきます」アナウンス','ev-ok');};
+  $('bSkip').onclick=()=>{D.skipping=true;try{AudioSys.stopMusic();}catch(e){} while(!D.finished)stepMinute(); D.skipping=false;};
+  $('bAnn2').onclick=()=>{if(D.t<D.annCd)return toast('アナウンスはまだ使えません');D.annUntil=D.t+15;D.annCd=D.t+30;logE('📢 「迷惑行為は退場とさせていただきます」アナウンス','ev-ok');try{AudioSys.whistle();}catch(e){}};
   $('bEmg').onclick=()=>{if(S.sec>=4)return toast('これ以上増やせません');const c=VENUES[S.venue].secCost*1.5;S.fund-=c;S.secExtraCost+=c;S.sec++;logE(`🦺 警備会社に緊急発注 → ${SEC_LV[S.sec].name}`,'ev-ok');scene3d.sync();topbar();};
-  bindFeeEditor(true);
-  $('bFeeApply').onclick=applyDayFee;
   updateHud(true);
-}
-const PROTEST_MSG=['がXで「当日に手数料変えるの、契約違反では？」と投稿','の運営がスタッフに詰め寄る「それ、事前に聞いてないんですけど」','「物販より高い手数料って、冗談ですよね？」と楽屋が騒然','のマネージャーが「精算のとき必ず抗議します」と通告'];
-function applyDayFee(){
-  if(!D||D.finished)return;
-  const old={};S.groups.forEach(g=>old[g.id]=effectiveRate(g));
-  commitDraft();S.feeChanges=(S.feeChanges||0)+1;
-  logE(`💴 主催が物販手数料を途中変更：${feeLabelShort()}`,'ev-big');
-  toast('物販手数料を途中変更！');
-  if($('feeLive'))$('feeLive').textContent=feeLabelShort();
-  let hiked=0,cancel=0,left=0;
-  for(const g of S.groups.filter(g=>g.inLineup&&!g.canceled)){
-    const nr=effectiveRate(g),or=old[g.id]??0;
-    g.announcedRate=nr;
-    if(nr<=or+0.02) continue;
-    hiked++;
-    const bump=8+Math.round((nr-or)*25)+(nr>1?10:0);
-    g.trust=clamp(g.trust-bump,0,100);
-    g.midFeeAnger=true;
-    const sl=S.slots.find(s=>s.g===g.id&&(s.fill==='group'||s.fill==='sub'));
-    const notYet=sl&&sl.status==='pending';
-    const live=sl&&sl.status==='live';
-    const merching=g.boothFrom!=null&&D.t<g.boothUntil&&!g.leftEarly;
-    const p=cancelProb(g,nr,true);
-    if(notYet&&R()<p){
-      g.canceled=true;sl.fill='empty';
-      const den=S.groups.filter(x=>x.inLineup).reduce((a,x)=>a+Math.pow(x.pop,1.2),0)||1;
-      S.refund+=Math.round(S.sold*(Math.pow(g.pop,1.2)/den)*0.4);
-      D.att=Math.max(10,S.sold-S.refund);D.sat-=3;
-      logE(`🙅 ${g.name}が手数料の途中変更に激怒し当日ドタキャン（「聞いてないです」）`,'ev-big');
-      cancel++;
-    }else if((live||merching)&&R()<Math.min(0.9,p*0.75+0.1)){
-      g.leftEarly=true;
-      if(merching) g.boothUntil=D.t;
-      if(live) sl.end=Math.min(sl.end,D.t+1);
-      D.sat-=2;
-      logE(`🚪 ${g.name}が「こんな条件なら帰ります」と特典会を切り上げ途中帰宅`,'ev-bad');
-      left++;
-    }else{
-      logE(`📣 ${g.name}${pick(PROTEST_MSG)}`,'ev-bad');
-    }
-  }
-  if(hiked){
-    const d=clamp(Math.round(3+hiked*1.2+cancel*2+left),3,18);
-    S.rep=clamp(S.rep-d,0,100);
-    logE(`📉 手数料の途中変更が拡散。評判-${d}（ドタキャン${cancel}組・途中帰宅${left}組）`,'ev-bad');
-  }else{
-    logE('😌 引き下げ／ほぼ据え置きのため、大きな反発はなし。','ev-good');
-  }
-  refreshFeeNumbers();topbar();
 }
 function updateHud(full){
   if(!D)return;
@@ -763,22 +1146,27 @@ function updateHud(full){
   <div class="row"><span>客満足度</span><b class="${D.sat<50?'bad':'good'}">${Math.round(D.sat)}</b></div><div class="bar"><i style="width:${D.sat}%"></i></div>
   <div class="row"><span>事故リスク</span><b class="${D.risk>60?'bad':''}">${Math.round(D.risk)}</b></div><div class="bar"><i style="width:${D.risk}%;background:#ff4040"></i></div>
   <div class="row"><span>警備</span><b>${SEC_LV[S.sec].name}</b></div>
+  <div class="row"><span>呆れ度</span><b class="${D.akire>=85?'bad':D.akire>=60?'warn':''}">${Math.round(D.akire)}</b></div><div class="bar"><i style="width:${D.akire}%;background:${D.akire>=85?'#ff8a3d':'#ffb347'}"></i></div>
   <div class="row"><span>迷惑行為 発生/阻止</span><b><span class="bad">${D.events}</span> / <span class="good">${D.caught}</span></b></div>
   <div class="row"><span>物販売上(全体)</span><b>${yen(merch)}</b></div>
   <div class="row"><span>手数料収入（${feeLabelShort()}）</span><b class="warn">${yen(lineup.reduce((a,g)=>a+(g.feePaid||0),0))}</b></div>`;
   const tt=$('tt');if(tt)tt.innerHTML=ttHtml();
-  if($('feeLive'))$('feeLive').textContent=feeLabelShort();
+  if($('feeLive'))$('feeLive').textContent='物販手数料：'+feeLabelShort()+'（開催中は変更不可）';
   topbar();
 }
 function grade(){
-  const r=S.res;const sc=(r.total>0?1:0)+(r.total>VENUES[S.venue].cost*0.5?1:0)+(r.sat>=65?1:0)+(r.sat>=80?1:0)+(r.events<5?1:0)-(r.majors?1:0);
+  const r=S.res;let sc=(r.total>0?1:0)+(r.total>VENUES[S.venue].cost*0.5?1:0)+(r.sat>=65?1:0)+(r.sat>=80?1:0)+(r.events<5?1:0)-(r.majors?1:0);
+  if((r.akire||0)>=90 && r.total>0) sc+=1; // カオスが逆に話題化
+  if((r.akire||0)>=70 && r.sat<40) sc-=1;
   return ['D','C','B','A','S','SS'][clamp(sc,0,5)];
 }
 function titleFor(){
   const r=S.res;
   if(r.majors>=2)return '🚑 伝説の無法地帯フェス主催';
   if(r.events>=25)return '🏴‍☠️ 治外法権プロデューサー';
-  if(r.selfPay>0||(S.feeChanges||0)>=1&&(S.feeMode==='yen'||S.fee>=0.4))return '💴 物販手数料の鬼';
+  if((r.akire??0)>=95) return '🫠 呆れから始まる祭りの神';
+  if((r.akire??0)>=85) return '🫠 呆れられながら伝説';
+  if(r.selfPay>0)return '💴 物販手数料の鬼';
   if(S.fee>=0.5||S.groups.some(g=>g.inLineup&&effectiveRate(g)>=0.5))return '💴 物販手数料の鬼';
   if(r.total<0)return '🌀 赤字でも夢を見る人';
   if(r.events<=2&&S.sec>=3)return '🕊️ クリーン運営の星';
@@ -799,10 +1187,10 @@ function renderResult(){
   <tr><td>ギャラ</td><td class="bad">-${yen(r.gala)}</td></tr><tr><td>煽りアイテム代</td><td class="bad">-${yen(S.itemCost)}</td></tr>
   <tr><td>事故の補償</td><td class="bad">-${yen(r.damage)}</td></tr>
   <tr><th>最終収支</th><th class="${r.total<0?'bad':'good'}">${yen(r.total)}</th></tr></table>
-  <p>客満足度 <b>${Math.round(r.sat)}</b> ／ 評判 ${r.repDelta>=0?'+':''}${r.repDelta.toFixed(1)} → <b>${Math.round(S.rep)}</b><br>迷惑行為 ${r.events}件（阻止${r.caught}件）／ 重大事故 ${r.majors}件</p>
+  <p>客満足度 <b>${Math.round(r.sat)}</b> ／ 呆れ度 <b class="${(r.akire||0)>=85?'bad':''}">${Math.round(r.akire||0)}</b> ／ 評判 ${r.repDelta>=0?'+':''}${r.repDelta.toFixed(1)} → <b>${Math.round(S.rep)}</b><br>迷惑行為 ${r.events}件（阻止${r.caught}件）／ 重大事故 ${r.majors}件${(r.akire||0)>=85?'<br><span class="warn">🫠 客は呆れながらも、なぜか熱狂していた（サブカル的ヒット）</span>':''}</p>
   <h3>🏆 配信課金ランキング</h3><table><tr><th>#</th><th>グループ</th><th>課金</th><th>物販</th><th>出演</th></tr>
   ${byPts.map((g,i)=>`<tr><td>${i+1}</td><td>${g.name}</td><td>${yen(g.pts)}</td><td>${g.inLineup&&!g.canceled?yen(g.merch):'-'}</td><td>${g.canceled?'<span class="bad">キャンセル</span>':g.inLineup?(g.perf>1.5?'🔥神':g.perf>0?'◎':'△'):'圏外'}</td></tr>`).join('')}</table>
-  <h3>📜 歴代フェス</h3><div class="small">${S.history.map(x=>`第${x.fest}回 ${x.venue}: ${yen(x.total)} / 満足度${x.sat}`).join('<br>')}</div>`;
+  <h3>📜 歴代フェス</h3><div class="small">${S.history.map(x=>`第${x.fest}回 ${x.venue}: ${yen(x.total)} / 満足度${x.sat}${x.akire!=null?' / 呆れ度'+x.akire:''}`).join('<br>')}</div>`;
   if(S.fund<0)h+=`<p class="bad"><b>資金がマイナスです…</b></p><button class="main danger" id="bOver">結末を見る</button>`;
   else h+=`<button class="main" id="bNextFest">次のフェスを開催（資金・評判引継ぎ）▶</button>`;
   h+=`<button id="bRestart">最初からやり直す</button>`;
@@ -827,7 +1215,19 @@ const scene3d=(()=>{
   const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(10,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.45;controls.autoRotate=true;controls.autoRotateSpeed=0.25;
   scene.add(new THREE.HemisphereLight(0x9a8cff,0x201030,0.9));
   const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(20,50,30);scene.add(dl);
-  const offs=()=>{camera.aspect=W()/H();camera.setViewOffset(W(),H(),W()>900?-Math.round(W()*0.04):0,0,W(),H());camera.updateProjectionMatrix();renderer.setSize(W(),H());};offs();addEventListener('resize',offs);
+  const resize=()=>{
+    const box=$('c3d').getBoundingClientRect();
+    const rw=Math.max(1,box.width||W()), rh=Math.max(1,box.height||H());
+    camera.aspect=rw/rh;
+    const panelOpen=$('panel')&&!$('panel').classList.contains('collapsed')&&getComputedStyle($('panel')).display!=='none';
+    const mob=document.body.classList.contains('mobile');
+    if(!mob && panelOpen && rw>900){ camera.setViewOffset(rw,rh,-Math.round(rw*0.04),0,rw,rh); }
+    else { camera.clearViewOffset(); }
+    camera.updateProjectionMatrix();
+    renderer.setSize(rw,rh,true);
+    renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';
+  };
+  const offs=resize; resize(); addEventListener('resize',resize);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,110),new THREE.MeshLambertMaterial({color:0x1d1530}));ground.rotation.x=-Math.PI/2;scene.add(ground);
   const grid=new THREE.GridHelper(160,40,0x3a2a5a,0x2a1d40);grid.position.y=0.01;scene.add(grid);
   let venueGroup=new THREE.Group();scene.add(venueGroup);
@@ -949,6 +1349,148 @@ const scene3d=(()=>{
     // guard responds
     const free=guards.filter(q=>q.busy<=0);if(free.length){free.sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z));const gd=free[0];gd.tx=x;gd.tz=z;gd.busy=5;}
   }
+  // cyalume sticks + producer surf + camera focus
+  const STICK_N=280;
+  const stickGeo=new THREE.CylinderGeometry(0.07,0.07,1.15,6);
+  stickGeo.translate(0,0.57,0);
+  const stickMesh=new THREE.InstancedMesh(stickGeo,new THREE.MeshBasicMaterial({color:0xff8a18,transparent:true,opacity:0.95}),STICK_N);
+  stickMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);stickMesh.frustumCulled=false;stickMesh.count=0;scene.add(stickMesh);
+  const stickDummy=new THREE.Object3D();
+  let sticks=[];
+  function launchCyalume(n){
+    n=n||220;
+    const src=agents.length?agents:[{x:0,z:0}];
+    for(let i=0;i<n;i++){
+      const a=src[i%src.length];
+      sticks.push({
+        x:a.x+rnd(-1.2,1.2), y:1.4+rnd(0,0.6), z:a.z+rnd(-1.2,1.2),
+        vx:rnd(-3,3), vy:rnd(14,24), vz:rnd(-3,3),
+        life:rnd(2.2,4.2), spin:rnd(-8,8), rot:rnd(0,6)
+      });
+    }
+    if(sticks.length>STICK_N) sticks=sticks.slice(-STICK_N);
+    const mid=src[Math.floor(src.length/2)]||{x:0,z:-8};
+    focusAt(mid.x, 2, mid.z, 2.4);
+  }
+  function updateSticks(dt){
+    for(let i=sticks.length-1;i>=0;i--){
+      const s=sticks[i];
+      s.vy-=18*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.z+=s.vz*dt; s.rot+=s.spin*dt; s.life-=dt;
+      if(s.y<0.1){ s.y=0.1; s.vy*=-0.15; s.vx*=0.6; s.life-=0.4; }
+      if(s.life<=0) sticks.splice(i,1);
+    }
+    sticks.forEach((s,i)=>{
+      stickDummy.position.set(s.x,s.y,s.z);
+      stickDummy.rotation.set(s.rot*0.4, s.rot, 0.5);
+      const sc=s.life<0.4?s.life/0.4:1;
+      stickDummy.scale.set(1,sc,1);
+      stickDummy.updateMatrix();
+      stickMesh.setMatrixAt(i, stickDummy.matrix);
+    });
+    stickMesh.count=sticks.length;
+    stickMesh.instanceMatrix.needsUpdate=true;
+  }
+  let surfer=null, surfT=0, surfLive=false;
+  function makeSurfer(){
+    const g=new THREE.Group();
+    const suit=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.35,0.7), new THREE.MeshLambertMaterial({color:0x1a1a22}));
+    g.add(suit);
+    const pant=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.28,0.6), new THREE.MeshLambertMaterial({color:0x0d0d10}));
+    pant.position.x=-0.2; g.add(pant);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(0.28,10,8), new THREE.MeshLambertMaterial({color:0xe8c8a8}));
+    head.position.set(0.85,0.15,0); g.add(head);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6), new THREE.MeshLambertMaterial({color:0x111111}));
+    hair.position.set(0.85,0.28,0); hair.scale.set(1,0.5,1); g.add(hair);
+    const glass=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.1,0.12), new THREE.MeshLambertMaterial({color:0x050505,emissive:0x111111}));
+    glass.position.set(0.98,0.18,0); g.add(glass);
+    const tie=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.08,0.25), new THREE.MeshLambertMaterial({color:0x8b1111}));
+    tie.position.set(0.35,-0.05,0.2); g.add(tie);
+    g.position.set(-20,2.6,0);
+    return g;
+  }
+  function crowdCenter(){
+    if(!agents.length) return {x:0,z:-8};
+    let x=0,z=0; for(const a of agents){x+=a.x;z+=a.z;} return {x:x/agents.length,z:z/agents.length};
+  }
+  function startSurf(){
+    if(surfer){ scene.remove(surfer); }
+    surfer=makeSurfer(); surfer.scale.setScalar(1.7); scene.add(surfer); surfT=0; surfLive=true;
+    const c=crowdCenter();
+    surfer.userData.c=c;
+    surfer.position.set(c.x-6, 2.5, c.z);
+    focusAt(c.x, 2.6, c.z, 2.2);
+  }
+  function stopSurf(){
+    surfLive=false;
+    if(surfer){ scene.remove(surfer); surfer=null; }
+  }
+  function updateSurf(dt){
+    if(!surfLive||!surfer) return;
+    surfT+=dt;
+    const c=(surfer.userData&&surfer.userData.c)||{x:0,z:-8};
+    const x=c.x-6+surfT*4.2;
+    const z=c.z+Math.sin(surfT*1.4)*7;
+    let y=2.35;
+    if(agents.length){
+      let best=agents[0], bd=1e9;
+      for(const a of agents){ const d=Math.hypot(a.x-x,a.z-z); if(d<bd){bd=d;best=a;} }
+      y=2.15+(best.jump>0?1.2:0)+Math.abs(Math.sin(surfT*6))*0.35;
+    }
+    surfer.position.set(x,y,z);
+    surfer.rotation.set(0, 0.15, Math.sin(surfT*8)*0.08);
+    // nearby crowd bounce
+    agents.forEach(a=>{ if(Math.hypot(a.x-x,a.z-z)<3.5) a.jump=Math.max(a.jump,1.2); });
+    if(S&&S.sec>=1){
+      const free=guards.filter(q=>q.busy<=2);
+      if(free.length){ const gd=free[0]; gd.tx=x; gd.tz=z; gd.busy=2; }
+    }
+    if(surfT>18) stopSurf();
+  }
+  let camAnim=null;
+  function focusAt(x,y,z,dur){
+    camAnim={
+      fx:camera.position.x, fy:camera.position.y, fz:camera.position.z,
+      tx:controls.target.x, ty:controls.target.y, tz:controls.target.z,
+      gx:x+16, gy:y+16, gz:z+18,
+      ox:x, oy:y, oz:z,
+      t:0, dur:dur||2.5, hold:1.2, back:false
+    };
+    controls.autoRotate=false;
+  }
+  function updateCamUnused(dt){
+    if(!camAnim) return;
+    camAnim.t+=dt;
+    const A=camAnim;
+    let u;
+    if(!A.back){
+      u=Math.min(1, A.t/A.dur);
+      const e=u*u*(3-2*u);
+      camera.position.set(A.fx+(A.gx-A.fx)*e, A.fy+(A.gy-A.fy)*e, A.fz+(A.gz-A.fz)*e);
+      controls.target.set(A.tx+(A.ox-A.tx)*e, A.ty+(A.oy-A.ty)*e, A.tz+(A.oz-A.tz)*e);
+      if(u>=1){ A.back=true; A.t=0; A.fx=camera.position.x; A.fy=camera.position.y; A.fz=camera.position.z; A.tx=controls.target.x; A.ty=controls.target.y; A.tz=controls.target.z; }
+    }else{
+      if(A.t<A.hold) return;
+      u=Math.min(1,(A.t-A.hold)/A.dur);
+      const e=u*u*(3-2*u);
+      camera.position.set(A.fx+(A.gx?0:0), A.fy, A.fz); // stay a bit then we'll just leave camera / user can orbit
+      if(u>=1) camAnim=null;
+    }
+  }
+  // After hold, don't yank camera back (jarring in fullscreen). Just release control.
+  function updateCam(dt){
+    if(!camAnim) return;
+    camAnim.t+=dt;
+    const A=camAnim;
+    if(!A.back){
+      const u=Math.min(1, A.t/A.dur);
+      const e=u*u*(3-2*u);
+      camera.position.set(A.fx+(A.gx-A.fx)*e, A.fy+(A.gy-A.fy)*e, A.fz+(A.gz-A.fz)*e);
+      controls.target.set(A.tx+(A.ox-A.tx)*e, A.ty+(A.oy-A.ty)*e, A.tz+(A.oz-A.tz)*e);
+      if(u>=1){ A.back=true; A.t=0; }
+    }else if(A.t>A.hold){ camAnim=null; }
+  }
+
+
   let last=performance.now(),acc=0;
   function nowStages(){
     if(!S||!S.slots)return [];
@@ -1013,16 +1555,19 @@ const scene3d=(()=>{
     // incidents
     for(let i=incidents.length-1;i>=0;i--){const it=incidents[i];it.life-=dt;it.ring.scale.setScalar(1+0.3*Math.sin(time*10));it.ex.position.y=4+Math.sin(time*6)*0.5;it.ex.rotation.y+=dt*3;
       it.ring.material.opacity=Math.min(0.9,it.life/2);if(it.life<=0){scene.remove(it.g);incidents.splice(i,1);}}
-    controls.autoRotate=!(S&&S.phase==='day');controls.update();renderer.render(scene,camera);
+    updateSticks(dt);updateSurf(dt);updateCam(dt);
+    controls.autoRotate=!(S&&S.phase==='day')&&!camAnim;controls.update();renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
   // idle title crowd
-  return {build,sync,startDay,incident,reset,_dbg:()=>({agents:agents.length,guards:guards.length,incidents:incidents.length})};
+  return {build,sync,startDay,incident,reset,resize,launchCyalume,startSurf,stopSurf,focusAt,_dbg:()=>({agents:agents.length,guards:guards.length,incidents:incidents.length,sticks:sticks.length,surf:!!(surfLive&&surfer)})};
 })();
 
 S={fest:1,fund:5000000,rep:50,history:[],phase:'title',groups:[],slots:[]};
+bindChrome();
 render();
-window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,applyDayFee,expectedMerchBase};
+applyLayout();
+window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,expectedMerchBase,forceAkireEvents,enterFullscreen,isMobileLayout,AudioSys};
 </script>
 </body>
 </html>
