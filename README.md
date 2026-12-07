@@ -7,7 +7,9 @@
 - 警備レベル次第で客と一部グループが無法地帯化
 
 ## 遊び方
-`index.html` をブラウザで開く（three.js をCDNから読むためオンライン必須）。
+**[ここで遊べます](https://toyosato-jack.github.io/idol-fest-sim/)**
+
+ローカルでは `index.html` をブラウザで開く（three.js をCDNから読むためオンライン必須）。
 または `python3 -m http.server` で起動して http://localhost:8000 を開く。
 
 ![screenshot](screenshot.png)
