@@ -75,7 +75,8 @@ async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec
       if (__game.D) { __game.D.speed = 0; }
       __game.forceAkireEvents();
     });
-    await page.waitForTimeout(1200);
+    // mid-event: staggered throws last ~20–40s at 1x; wait ~3.5s so many sticks are in the air
+    await page.waitForTimeout(4500);
     const ev = await page.evaluate(() => ({
       akire: __game.D.akire,
       dbg: __game.scene3d._dbg(),
@@ -84,7 +85,8 @@ async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec
     console.log('akire-events', JSON.stringify(ev));
     if (!ev.logs.some(x => /サイリウム/.test(x))) throw new Error('cyalume log missing');
     if (!ev.logs.some(x => /プロデューサー/.test(x))) throw new Error('surf log missing');
-    if (!(ev.dbg.sticks > 10)) throw new Error('too few cyalume sticks: ' + ev.dbg.sticks);
+    if (!(ev.dbg.sticks > 8)) throw new Error('too few cyalume sticks mid-event: ' + ev.dbg.sticks);
+    if (!ev.dbg.cyalumeOn) throw new Error('cyalume festival ended too soon: ' + JSON.stringify(ev.dbg));
     if (!ev.dbg.surf) throw new Error('surfer not active');
     if (shot) await page.screenshot({ path: shot });
     await page.evaluate(() => { if (__game.D) __game.D.speed = 10; });
@@ -136,6 +138,24 @@ async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec
   });
   console.log('RESULT', JSON.stringify(res));
   if (res.phase !== 'result') throw new Error('did not reach result, phase=' + res.phase);
+  await page.waitForTimeout(500);
+  const ui = await page.evaluate(() => {
+    const t = document.querySelector('#panel')?.innerText || '';
+    return {
+      kpi: !!document.querySelector('.kpi-grid'),
+      tables: document.querySelectorAll('#panel table').length,
+      hasMoney: /最終収支/.test(t),
+      hasGroups: /グループ別/.test(t),
+      hasTrouble: /トラブル集計/.test(t),
+      resultUi: document.body.classList.contains('result-ui'),
+    };
+  });
+  console.log('result-ui', JSON.stringify(ui));
+  if (!ui.kpi || ui.tables < 2 || !ui.hasMoney || !ui.hasGroups || !ui.hasTrouble || !ui.resultUi) {
+    throw new Error('result dashboard missing: ' + JSON.stringify(ui));
+  }
+  if (shot === 'screenshot.png') await page.screenshot({ path: 'screenshot-result.png', fullPage: false });
+  if (shot === 'screenshot-mobile.png') await page.screenshot({ path: 'screenshot-result-mobile.png', fullPage: false });
   return res;
 }
 

@@ -68,6 +68,48 @@ body.mobile .big{font-size:34px}
 body.mobile #vol{width:58px}
 body{touch-action:manipulation}
 button,input,select{touch-action:manipulation}
+body.result-ui #panel{width:min(760px,calc(100vw - 20px));max-height:calc(100% - 64px)}
+body.mobile.result-ui #panel{left:0;right:0;width:100%;top:auto;bottom:0;max-height:calc(100% - var(--topH,52px) - 4px);border-radius:16px 16px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+body.mobile.result-ui #tabbar{display:none !important}
+body.mobile.result-ui #c3d{bottom:70%}
+body.mobile.result-ui #log,body.mobile.result-ui #hud{display:none !important}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.kpi-grid.tight{margin:8px 0 12px}
+.kpi{background:rgba(60,20,90,.45);border:1px solid #5a2d80;border-radius:12px;padding:10px 8px;text-align:center}
+.kpi .k{font-size:11px;opacity:.8;letter-spacing:.04em}
+.kpi .v{font-size:22px;font-weight:900;margin-top:3px;line-height:1.15;word-break:break-all}
+.kpi.plus .v,.v.good{color:#7dffb0}
+.kpi.minus .v,.v.bad{color:#ff6b6b}
+.kpi.warn .v,.v.warn{color:#ffe14d}
+.kpi .sub{font-size:11px;opacity:.75;margin-top:2px}
+.title-sub{text-align:center;margin:0 0 8px;font-size:14px;opacity:.92}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0;max-width:100%}
+.tbl-wrap table{min-width:420px}
+.chart-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+.chart-row .lab{width:118px;flex-shrink:0;line-height:1.3}
+.chart-row .track{flex:1;height:16px;background:#2b1840;border-radius:8px;overflow:hidden;display:flex;min-width:60px}
+.chart-row .track i{display:block;height:100%;min-width:0}
+.chart-row .amt{width:96px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+.stack{height:22px;background:#2b1840;border-radius:8px;overflow:hidden;display:flex;margin:8px 0}
+.stack i{height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:11px;margin:4px 0 8px}
+.legend b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:var(--yel)}
+tr.hl-cancel{background:rgba(160,20,44,.3)}
+tr.hl-top{background:rgba(255,225,77,.1)}
+.tl-svg{width:100%;height:148px;background:rgba(20,10,40,.5);border-radius:10px;border:1px solid #4a2a6a;display:block}
+.kpi.wide{grid-column:1/-1}
+body.mobile .kpi-grid{grid-template-columns:repeat(2,1fr)}
+body.mobile .kpi .v{font-size:18px}
+body.mobile .gtbl thead{display:none}
+body.mobile .gtbl,body.mobile .gtbl tbody,body.mobile .gtbl tr,body.mobile .gtbl td{display:block;width:100%;min-width:0}
+body.mobile .tbl-wrap.groups{overflow:visible}
+body.mobile .gtbl tr{border:1px solid #4a2a6a;border-radius:10px;margin:0 0 8px;padding:8px 10px;box-sizing:border-box}
+body.mobile .gtbl td{display:flex;justify-content:space-between;gap:8px;border:none;padding:3px 0}
+body.mobile .gtbl td::before{content:attr(data-l);opacity:.7;flex-shrink:0}
+body.mobile .gtbl td:first-child{font-weight:800;font-size:15px}
+
 
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -156,7 +198,7 @@ function applyLayout(){
   const mob=isMobileLayout();
   document.body.classList.toggle('mobile', mob);
   if($('layBtn')) $('layBtn').textContent=mob?'PC表示':'スマホ表示';
-  if($('tabbar')) $('tabbar').style.display=mob?'flex':'none';
+  if($('tabbar')) $('tabbar').style.display=(mob && !(S&&S.phase==='result'))?'flex':'none';
   layoutChrome();
   resizeAll();
 }
@@ -447,10 +489,17 @@ const AudioSys=(()=>{
   function cyalume(){
     if(!sfxOk(2)||!ensure())return;
     const t=now();
-    noiseBurst(t,0.8,0.3,1800);
-    cheer();
-    for(let i=0;i<8;i++) beep(t+i*0.05, 523+i*40, 0.2, 0.07, 'triangle');
-    beep(t, 523, 0.4, 0.1); beep(t+0.08, 659, 0.4, 0.1); beep(t+0.16, 784, 0.5, 0.11);
+    noiseBurst(t,0.28,0.1,1400);
+  }
+  let lastTossT=0;
+  function cyalumeToss(){
+    if(!sfxOk(1)||!ensure())return;
+    const t=now();
+    if(t-lastTossT<0.08) return;
+    lastTossT=t;
+    noiseBurst(t,0.1,0.055+Math.random()*0.03, 1800+Math.random()*1200);
+    beep(t, 700+Math.random()*900, 0.07, 0.028, 'triangle');
+    if(Math.random()<0.22) beep(t+0.03, 500+Math.random()*400, 0.08, 0.02, 'sine');
   }
   function surf(){
     if(!sfxOk(2)||!ensure())return;
@@ -465,9 +514,15 @@ const AudioSys=(()=>{
     noiseBurst(t,1.2,0.35,400);
     beep(t, 180, 0.4, 0.12, 'sawtooth');
   }
-  return {unlock,setVol,toggleMute,syncUI,setScene,startSong,stopMusic,cheer,clapBurst,chaos,whistle,sad,cyalume,surf,accident,ensure};
+  return {unlock,setVol,toggleMute,syncUI,setScene,startSong,stopMusic,cheer,clapBurst,chaos,whistle,sad,cyalume,cyalumeToss,surf,accident,ensure};
 })();
 
+function countTrouble(kind,caught){
+  if(!D) return;
+  const bag=D.trouble||(D.trouble={});
+  const row=bag[kind]||(bag[kind]={hit:0,caught:0});
+  if(caught) row.caught++; else row.hit++;
+}
 function addAkire(n){
   if(!D||D.finished) return;
   const prev=D.akire||0;
@@ -477,8 +532,8 @@ function addAkire(n){
 function triggerMatsuri(){
   if(!D||D.akireMatsuri) return;
   D.akireMatsuri=true;
-  logE('🫠 呆れ度が限界突破！ 客席からオレンジのサイリウムが空へ――もう祭りである','ev-big');
-  toast('🫠 オレンジサイリウムが空を覆う！');
+  logE('🫠 呆れ度が限界突破！ 客席のあちこちからオレンジのサイリウムが、バラバラと飛び始めた','ev-big');
+  toast('🫠 サイリウムが次々と空へ！');
   try{ scene3d.launchCyalume&&scene3d.launchCyalume(); AudioSys.cyalume(); }catch(e){}
 }
 function triggerSurf(){
@@ -522,7 +577,7 @@ function newGame(){
 }
 function startFest(){
   Object.assign(S,{phase:'venue',venue:null,price:3500,sec:2,week:0,ap:3,groups:[],lineup:[],slots:[],fee:0.1,feeMode:'pct',feeYen:null,draft:null,feeChanges:0,
-    itemCost:0,streamIncome:0,weekLog:[],pend:{},globalBoost:0,refund:0,feeAnnounced:false,secExtraCost:0,rumors:[]});
+    itemCost:0,streamIncome:0,weekLog:[],weekReports:[],pend:{},globalBoost:0,refund:0,feeAnnounced:false,secExtraCost:0,rumors:[]});
   render();
 }
 function genGroups(n){
@@ -530,7 +585,8 @@ function genGroups(n){
   return names.map((name,i)=>{
     const pop=Math.round(clamp(rnd(15,95)*(0.7+S.rep/170),10,99));
     let manner=rint(10,95); if(R()<0.25) manner=rint(8,35);
-    return {id:i,name,color:cols[i%cols.length],members:rint(3,6),pop,trust:rint(25,95),manner,tag:pick(TAGS),
+    const trust=rint(25,95);
+    return {id:i,name,color:cols[i%cols.length],members:rint(3,6),pop,trust,trust0:trust,manner,tag:pick(TAGS),
       pts:0,weekPts:[],fatigue:0,chekiPen:0,sotsuLie:false,canceled:false,inLineup:false,merch:0,merchMul:1,feeEvade:0,perf:0,stageLabel:'',slotIdx:-1};
   });
 }
@@ -544,6 +600,7 @@ function topbar(){
 }
 function render(){
   topbar();
+  document.body.classList.toggle('result-ui', S.phase==='result');
   ({venue:renderVenue,prep:renderPrep,lineup:renderLineup,eve:renderEve,day:renderDayPanel,result:renderResult,over:renderOver,title:renderTitle})[S.phase]();
   syncChrome();
   scene3d.sync();
@@ -585,6 +642,18 @@ function rankTable(showPend){
   });
   return h+`</table><p class="small">点線より上が出演圏内。1位=MAINトリ。素行が低い(赤)グループは当日暴れがち。</p>`;
 }
+function weekSummaryHtml(){
+  const reps=S.weekReports||[];
+  if(!reps.length) return '';
+  const last=reps[reps.length-1];
+  const max=Math.max(1,...reps.map(w=>w.total));
+  return `<h3>📊 週次集計</h3><div class="kpi-grid tight">
+    <div class="kpi"><div class="k">第${last.week}週 総課金</div><div class="v warn">${yen(last.total)}</div></div>
+    <div class="kpi"><div class="k">主催取り分</div><div class="v plus"><span class="v good">${yen(last.cut)}</span></div></div>
+    <div class="kpi"><div class="k">週間1位</div><div class="v" style="font-size:15px">${last.top}</div></div>
+  </div>
+  ${reps.map(w=>`<div class="chart-row"><span class="lab">第${w.week}週</span><div class="track"><i style="width:${w.total/max*100}%;background:#ff3fa4"></i></div><span class="amt">${yen(w.total)}</span></div>`).join('')}`;
+}
 function renderPrep(){
   const V=VENUES[S.venue];
   let h=`<h2>準備フェーズ 第${S.week+1}週 / 4週</h2>
@@ -595,6 +664,7 @@ function renderPrep(){
   h+=`<h3>⚙️ 運営設定</h3>
   <p>チケット価格: <b id="pv">${yen(S.price)}</b></p><input type="range" id="price" min="1000" max="12000" step="500" value="${S.price}">
   <p>警備レベル: <b id="sv">${SEC_LV[S.sec].name}</b> <span class="small" id="sd">${SEC_LV[S.sec].desc} / ${yen(S.sec*V.secCost)}</span></p><input type="range" id="sec" min="0" max="4" step="1" value="${S.sec}">
+  ${weekSummaryHtml()}
   <h3>📰 今週の出来事</h3><div class="small">${S.weekLog.slice(-8).map(x=>`<div>${x}</div>`).join('')}</div>
   <button class="main" id="bNext">${S.week<3?'配信を1週間進める ▶':'最終集計してラインナップ確定 ▶'}</button>`;
   panel.innerHTML=h;
@@ -630,6 +700,8 @@ function advanceWeek(){
   if(R()<0.4){const g=pick(S.groups);g.trust=clamp(g.trust-10,0,100);S.weekLog.push(`📅 ${g.name}、別フェスと日程を天秤にかけているという噂。信用度-10`);}
   const cut=Math.round(total*STREAM_CUT);S.fund+=cut;S.streamIncome+=cut;
   S.weekLog.push(`💰 第${S.week+1}週の総課金 ${yen(total)} → 主催取り分 ${yen(cut)} 入金`);
+  const topW=[...S.groups].sort((a,b)=>(b.weekPts[b.weekPts.length-1]||0)-(a.weekPts[a.weekPts.length-1]||0))[0];
+  (S.weekReports=S.weekReports||[]).push({week:S.week+1,total,cut,top:topW?topW.name:'—',topPts:topW?topW.weekPts[topW.weekPts.length-1]:0});
   S.pend={};S.globalBoost=0;S.week++;S.ap=3;
   if(S.week>=4){buildLineup();S.phase='lineup';}
   render();
@@ -967,8 +1039,10 @@ function startDay(){
   const ers=S.groups.filter(g=>g.inLineup&&!g.canceled).map(g=>effectiveRate(g));
   const er0=ers.length?Math.max(...ers):S.fee;
   const ak0=clamp(6+cans0*6+holes0*5+(er0>0.3?(er0-0.3)*50:0),0,70);
-  D={t:DAY_START,speed:4,paused:false,sat:70,risk:0,events:0,caught:0,majors:0,damage:0,annUntil:0,annCd:0,end:Math.max(...S.slots.map(s=>s.end))+30,att:Math.max(10,S.sold-S.refund),log:[],chaos:0,finished:false,emergency:0,akire:ak0,akireMatsuri:false,akireSurf:false,akireSurfAt:DAY_START+99,skipping:false,_surfStopAt:0};
+  S.repDay0=S.rep;
+  D={t:DAY_START,speed:4,paused:false,sat:70,risk:0,events:0,caught:0,majors:0,damage:0,annUntil:0,annCd:0,end:Math.max(...S.slots.map(s=>s.end))+30,att:Math.max(10,S.sold-S.refund),log:[],chaos:0,finished:false,emergency:0,akire:ak0,akireMatsuri:false,akireSurf:false,akireSurfAt:DAY_START+99,skipping:false,_surfStopAt:0,trouble:{},timeline:[]};
   if(D.akire>=85) D.akireSurfAt=D.t+8;
+  D.timeline.push({t:D.t,sat:D.sat,akire:D.akire,risk:D.risk});
   $('log').innerHTML='';
   logE(`🎉 開場！ 来場者${D.att}人。${SEC_LV[S.sec].name}（${SEC_LV[S.sec].desc}）`,'ev-good');
   logE(`💴 物販手数料：${feeLabelShort()}（開催中は変更不可）`,'ev-ok');
@@ -1016,14 +1090,14 @@ function stepMinute(){
         const er=effectiveRate(g);
         if(g.trust<30&&er>0.25)pNoShow+=0.12;
         if(er>1)pNoShow+=0.15;
-        if(R()<pNoShow){sl.fill='empty';g.canceled=true;const why=g.fatigue>=50?'耐久配信の反動で喉が死亡':'「会場に着けません」';logE(`😱 ${g.name}が当日ドタキャン（${why}）`,'ev-big');toast(`${g.name} 当日ドタキャン！`);addAkire(8);try{AudioSys.sad();}catch(e){}}
+        if(R()<pNoShow){sl.fill='empty';g.canceled=true;const why=g.fatigue>=50?'耐久配信の反動で喉が死亡':'「会場に着けません」';logE(`😱 ${g.name}が当日ドタキャン（${why}）`,'ev-big');toast(`${g.name} 当日ドタキャン！`);addAkire(8);countTrouble('cancel',false);try{AudioSys.sad();}catch(e){}}
       }
       sl.status='live';
       if(sl.fill==='group'||sl.fill==='sub'){const g=S.groups.find(x=>x.id===sl.g);logE(`🎤 ${STAGE_NAMES[sl.stage]}: ${g.name}${sl.tori?'（トリ）':''} 開始`,'ev-good');
         try{AudioSys.startSong(g,sl.stage);AudioSys.cheer();}catch(e){}
         if(g.sotsuLie&&R()<1){g.sotsuLie=false;S.rep=clamp(S.rep-5,0,100);logE(`🤥 ${g.name}「卒業？しませんけど？」匂わせが嘘とバレて主催も叩かれる 評判-5`,'ev-bad');addAkire(4);}}
       else if(sl.fill==='mc'){logE(`🎙️ ${STAGE_NAMES[sl.stage]}: 主催者が場繋ぎトーク（客は無風）`);addAkire(3);try{AudioSys.stopMusic();AudioSys.setScene('day');}catch(e){}}
-      else {logE(`🕳️ ${STAGE_NAMES[sl.stage]}: タイムテーブルに穴。客が手持ち無沙汰`,'ev-bad');addAkire(6);try{AudioSys.sad();}catch(e){}}
+      else {logE(`🕳️ ${STAGE_NAMES[sl.stage]}: タイムテーブルに穴。客が手持ち無沙汰`,'ev-bad');addAkire(6);countTrouble('hole',false);try{AudioSys.sad();}catch(e){}}
     }
     if(sl.status==='live'&&t>=sl.end){
       sl.status='done';
@@ -1065,12 +1139,13 @@ function stepMinute(){
   D.risk=Math.max(0,D.risk-(0.1+eff*0.5));
   if(D.risk>=100){
     D.majors++;const cost=Math.round(450000*V.scale);D.damage+=cost;S.rep=clamp(S.rep-8,0,100);D.sat-=8;D.risk=35;
-    logE(`🚑 重大事故！ 将棋倒しでけが人、救急搬送。治療費・補償 ${yen(cost)}、評判-8`,'ev-big');toast('🚑 重大事故発生！');scene3d.incident(true,'major');addAkire(14);try{AudioSys.accident();}catch(e){}
+    logE(`🚑 重大事故！ 将棋倒しでけが人、救急搬送。治療費・補償 ${yen(cost)}、評判-8`,'ev-big');toast('🚑 重大事故発生！');scene3d.incident(true,'major');addAkire(14);countTrouble('major',false);try{AudioSys.accident();}catch(e){}
   }
   if(S.sec===4&&t%60===0)D.sat-=0.4; // over-strict
   if(D.sat<40) addAkire(D.sat<25?0.16:0.08);
   else if(D.sat>75 && t%5===0) addAkire(-0.15);
   D.sat=clamp(D.sat,0,100);
+  if(D.t%5===0) (D.timeline=D.timeline||[]).push({t:D.t,sat:D.sat,akire:D.akire,risk:D.risk});
   D.t++;
   checkAkire();
   if(D.t>=D.end)finishDay();
@@ -1078,8 +1153,8 @@ function stepMinute(){
 function fireEvent(e,g,eff,live){
   const caught=R()<(g?eff*0.7:eff);
   const who=g?g.name:'客';
-  if(caught){D.caught++;logE(`🛡️ 警備が阻止: ${g?g.name+e.t:e.t}`,'ev-ok');scene3d.incident(false,e.kind,g);addAkire(-0.4);try{AudioSys.whistle();}catch(e){}return;}
-  D.events++;
+  if(caught){D.caught++;countTrouble(e.kind,true);logE(`🛡️ 警備が阻止: ${g?g.name+e.t:e.t}`,'ev-ok');scene3d.incident(false,e.kind,g);addAkire(-0.4);try{AudioSys.whistle();}catch(e){}return;}
+  D.events++;countTrouble(e.kind,false);
   if(!g){
     D.sat+=e.sat;D.risk+=e.risk;S.rep=clamp(S.rep+e.rep,0,100);
     if(e.merch){const tg=pick(S.groups.filter(x=>x.inLineup&&!x.canceled));if(tg)tg.merchMul=Math.max(0.3,tg.merchMul+e.merch);}
@@ -1106,14 +1181,16 @@ function finishDay(){
   const merchTotal=lineup.reduce((a,g)=>a+g.merch,0);
   const feeInc=lineup.reduce((a,g)=>a+(g.feePaid||0),0);
   const selfPay=lineup.reduce((a,g)=>a+Math.max(0,(g.feePaid||0)-(g.merch||0)),0);
-  const ticket=(S.sold-S.refund)*S.price;
+  const ticketGross=S.sold*S.price, refundYen=(S.refund||0)*S.price, ticket=ticketGross-refundYen;
   const gala=lineup.filter(g=>!g.canceled).reduce((a,g)=>a+g.gala,0);
-  const sec=S.sec*V.secCost+S.secExtraCost;
+  const secBase=S.sec*V.secCost, secExtra=S.secExtraCost||0, sec=secBase+secExtra;
   const dayNet=ticket+feeInc-gala-sec-D.damage;
   S.fund+=dayNet;
-  const repDelta=(D.sat-60)/3;S.rep=clamp(S.rep+repDelta,0,100);
+  const satAdj=(D.sat-60)/3;S.rep=clamp(S.rep+satAdj,0,100);
+  const repDelta=S.rep-(S.repDay0??S.rep);
   const total=S.streamIncome+ticket+feeInc-V.cost-S.itemCost-gala-sec-D.damage;
-  S.res={merchTotal,feeInc,selfPay,feeLabel:feeLabelShort(),ticket,gala,sec,damage:D.damage,total,repDelta,sat:D.sat,akire:D.akire,events:D.events,caught:D.caught,majors:D.majors};
+  if(D.timeline&&(!D.timeline.length||D.timeline[D.timeline.length-1].t!==D.t)) D.timeline.push({t:D.t,sat:D.sat,akire:D.akire,risk:D.risk});
+  S.res={merchTotal,feeInc,selfPay,feeLabel:feeLabelShort(),ticket,ticketGross,refundYen,streamIncome:S.streamIncome,itemCost:S.itemCost,venue:V.cost,secBase,secExtra,sec,gala,damage:D.damage,total,repDelta,sat:D.sat,akire:D.akire,events:D.events,caught:D.caught,majors:D.majors,att:D.att,sold:S.sold,refund:S.refund||0,trouble:Object.assign({},D.trouble||{}),timeline:(D.timeline||[]).slice(),rep:S.rep,repDay0:S.repDay0,venueName:V.name};
   S.history.push({fest:S.fest,venue:V.name,total,sat:Math.round(D.sat),akire:Math.round(D.akire)});
   S.phase='result';
   try{AudioSys.stopMusic();AudioSys.setScene('menu');}catch(e){}
@@ -1173,31 +1250,163 @@ function titleFor(){
   if(r.sat>=85)return '🌟 神フェス請負人';
   return '🎪 そこそこ主催者';
 }
+function resultComment(){
+  const r=S.res;
+  if(r.total<0 && (r.akire||0)>=85) return '赤字でも祭りは伝説になった。次は黒字で同じ熱を。';
+  if(r.total<0) return '帳簿は真っ赤。手数料と警備のバランスを見直そう。';
+  if((r.akire||0)>=85) return '客は呆れつつも熱狂していた。炎上は時に宣伝になる。';
+  if((r.majors||0)>=1) return 'けが人と補償が残った。警備予算は削りすぎないこと。';
+  if(r.sat>=80 && r.total>0) return '満足度も収支も上々。きれいな回として記憶される。';
+  return '次の開催に向けて、配信と当日運営のどこを伸ばすかがポイント。';
+}
+const KIND_JA={peel:'剥がし',dive:'ダイブ',mosh:'リフト・モッシュ',resale:'転売',cut:'割り込み',film:'無断配信',fence:'柵越え',dash:'開場ダッシュ',throw:'サイリウム投げ',over:'時間超過',block:'物販妨害',longtalk:'規定外特典会',incite:'ダイブ煽り',guerrilla:'ゲリラ物販',noise:'爆音SE',major:'重大事故',cancel:'ドタキャン',hole:'TTの穴'};
+let resultGroupSort={k:'pts',dir:-1};
+function moneyLines(r,V){
+  const inc=[
+    {k:'チケット売上',v:r.ticketGross??((S.sold||0)*S.price),c:'#7dffb0'},
+    {k:'配信課金の取り分',v:r.streamIncome??S.streamIncome,c:'#3ff0ff'},
+    {k:'物販手数料',v:r.feeInc,c:'#ffe14d'}
+  ];
+  const exp=[
+    {k:'返金',v:r.refundYen||0,c:'#ff8a8a',opt:true},
+    {k:'会場費',v:r.venue??V.cost,c:'#ff6b6b'},
+    {k:'警備費',v:r.secBase??(r.sec||0)-(r.secExtra||0),c:'#ff8a3d'},
+    {k:'緊急増員',v:r.secExtra||0,c:'#ffb347',opt:true},
+    {k:'ギャラ',v:r.gala,c:'#e080ff'},
+    {k:'煽りアイテム代',v:r.itemCost??S.itemCost,c:'#b46bff'},
+    {k:'事故の補償',v:r.damage||0,c:'#ff4040',opt:true}
+  ];
+  return {inc, exp:exp.filter(x=>!x.opt||x.v>0)};
+}
+function stackBar(parts){
+  const tot=parts.reduce((a,p)=>a+Math.max(0,p.v),0)||1;
+  return `<div class="stack">${parts.map(p=>`<i style="width:${Math.max(0,p.v)/tot*100}%;background:${p.c}" title="${p.k}"></i>`).join('')}</div>
+  <div class="legend">${parts.map(p=>`<span><b style="background:${p.c}"></b>${p.k} ${yen(p.v)}</span>`).join('')}</div>`;
+}
+function chartRows(parts,cls){
+  const max=Math.max(1,...parts.map(p=>Math.abs(p.v)));
+  return parts.map(p=>`<div class="chart-row"><span class="lab">${p.k}</span><div class="track"><i style="width:${Math.abs(p.v)/max*100}%;background:${p.c}"></i></div><span class="amt ${cls}">${cls==='bad'&&p.v?'-':''}${yen(p.v)}</span></div>`).join('');
+}
+function timelineSvg(samples){
+  if(!samples||samples.length<2) return '<p class="small">当日の推移データがありません。</p>';
+  const W=640,H=148,pl=36,pr=10,pt=14,pb=22;
+  const iw=W-pl-pr,ih=H-pt-pb;
+  const t0=samples[0].t,t1=samples[samples.length-1].t,span=Math.max(1,t1-t0);
+  const x=s=>pl+(s.t-t0)/span*iw;
+  const y=v=>pt+(1-clamp(v,0,100)/100)*ih;
+  const line=(key,col)=>`<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${samples.map(s=>x(s)+','+y(s[key])).join(' ')}"/>`;
+  const ticks=[];
+  for(let i=0;i<=4;i++){
+    const t=t0+span*i/4, xx=pl+iw*i/4;
+    ticks.push(`<line x1="${xx}" y1="${pt}" x2="${xx}" y2="${pt+ih}" stroke="#3a2a55" stroke-width="1"/>`);
+    ticks.push(`<text x="${xx}" y="${H-6}" fill="#c8b8e0" font-size="11" text-anchor="middle">${hm(t)}</text>`);
+  }
+  return `<svg class="tl-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="満足度・呆れ度・事故リスクの推移">
+    ${[0,25,50,75,100].map(v=>`<line x1="${pl}" y1="${y(v)}" x2="${W-pr}" y2="${y(v)}" stroke="#3a2a55" stroke-width="1"/><text x="4" y="${y(v)+4}" fill="#c8b8e0" font-size="10">${v}</text>`).join('')}
+    ${ticks.join('')}
+    ${line('sat','#ff3fa4')}${line('akire','#ff8a3d')}${line('risk','#ff4040')}
+  </svg>
+  <div class="legend"><span><b style="background:#ff3fa4"></b>満足度</span><span><b style="background:#ff8a3d"></b>呆れ度</span><span><b style="background:#ff4040"></b>事故リスク</span></div>`;
+}
+function slotText(g){
+  if(g.canceled) return 'キャンセル';
+  if(!g.inLineup) return '圏外';
+  const sl=S.slots.find(s=>s.g===g.id&&(s.fill==='group'||s.fill==='sub'));
+  if(!sl) return g.stageLabel||'出演';
+  return `${STAGE_NAMES[sl.stage]||''} ${hm(sl.start)}${sl.tori?' 👑':''}`;
+}
+function groupRowData(){
+  return S.groups.map(g=>{
+    const dTrust=Math.round(g.trust-(g.trust0??g.trust));
+    return {g,pts:g.pts,name:g.name,merch:g.inLineup&&!g.canceled?g.merch: -1,fee:g.inLineup? (g.feePaid||0): -1,trust:dTrust,canceled:g.canceled?1:0,slot:slotText(g),in:g.inLineup?1:0};
+  });
+}
+function groupTableHtml(){
+  const rows=groupRowData();
+  const {k,dir}=resultGroupSort;
+  rows.sort((a,b)=>{
+    let va=a[k],vb=b[k];
+    if(typeof va==='string') return dir*String(va).localeCompare(String(vb),'ja');
+    return dir*((va??0)-(vb??0));
+  });
+  const arrow=key=>resultGroupSort.k===key?(resultGroupSort.dir>0?' ▲':' ▼'):'';
+  const th=(key,lab)=>`<th class="sortable" data-k="${key}">${lab}${arrow(key)}</th>`;
+  const td=(lab,html)=>`<td data-l="${lab}">${html}</td>`;
+  return `<div class="tbl-wrap groups"><table class="gtbl" id="gtbl"><thead><tr>${th('pts','#課金順 / 課金')}${th('name','グループ')}${th('slot','出演枠')}${th('merch','物販売上')}${th('fee','手数料')}${th('trust','信用度変化')}${th('canceled','状態')}</tr></thead><tbody>
+    ${rows.map((row,i)=>{
+      const g=row.g;
+      const cls=g.canceled?'hl-cancel':(g.inLineup&&i<3&&k==='pts'?'hl-top':'');
+      const st=g.canceled?'<span class="bad">ドタキャン</span>':g.inLineup?(g.perf>1.5?'🔥 神ステージ':g.perf>0?'◎ 出演':'△ 出演'):'圏外';
+      const tr=row.trust;
+      const trs=tr>0?`<span class="good">+${tr}</span>`:tr<0?`<span class="bad">${tr}</span>`:'±0';
+      return `<tr class="${cls}">${td('課金',`${yen(g.pts)}`)}${td('グループ',`<span style="color:#${g.color.toString(16).padStart(6,'0')}">■</span> ${g.name}`)}${td('出演枠',row.slot)}${td('物販',g.inLineup&&!g.canceled?yen(g.merch):'—')}${td('手数料',g.inLineup?yen(g.feePaid||0):'—')}${td('信用度',trs)}${td('状態',st)}</tr>`;
+    }).join('')}
+  </tbody></table></div>`;
+}
+function troubleHtml(r){
+  const bag=r.trouble||{};
+  const rows=Object.keys(bag).map(k=>({k,lab:KIND_JA[k]||k,hit:bag[k].hit||0,caught:bag[k].caught||0})).sort((a,b)=>(b.hit+b.caught)-(a.hit+a.caught));
+  if(!rows.length) return `<p class="small">記録されたトラブルはありません（平和な回）。重大事故 ${r.majors||0}件。</p>`;
+  const max=Math.max(1,...rows.map(x=>x.hit+x.caught));
+  return `<p>発生 <b class="bad">${r.events}</b> ／ 阻止 <b class="good">${r.caught}</b> ／ 重大事故 <b class="${(r.majors||0)?'bad':''}">${r.majors||0}</b>件</p>
+  <div class="tbl-wrap"><table><tr><th>種別</th><th>発生</th><th>阻止</th><th>内訳</th></tr>
+  ${rows.map(x=>`<tr><td>${x.lab}</td><td class="bad">${x.hit}</td><td class="good">${x.caught}</td><td><div class="track" style="min-width:120px;height:12px;display:flex;background:#2b1840;border-radius:6px;overflow:hidden"><i style="width:${x.hit/max*100}%;background:#ff6b6b"></i><i style="width:${x.caught/max*100}%;background:#7dffb0"></i></div></td></tr>`).join('')}
+  </table></div>`;
+}
 function renderResult(){
   const r=S.res,V=VENUES[S.venue];
-  const lineup=S.groups.filter(g=>g.inLineup);
-  const byPts=[...S.groups].sort((a,b)=>b.pts-a.pts);
-  let h=`<h2>第${S.fest}回フェス 結果発表</h2><div class="big">${grade()}</div><p style="text-align:center"><b>${titleFor()}</b></p>
-  <h3>💰 収支</h3><table>
-  <tr><td>チケット (${S.sold-S.refund}枚)</td><td class="good">${yen(r.ticket)}</td></tr>
-  <tr><td>配信課金の主催取り分</td><td class="good">${yen(S.streamIncome)}</td></tr>
-  <tr><td>物販手数料（${r.feeLabel||feeLabelShort()} / 物販総額 ${yen(r.merchTotal)}）</td><td class="good">${yen(r.feeInc)}</td></tr>
-  ${r.selfPay>0?`<tr><td>うち、物販を超える自腹請求</td><td class="bad">${yen(r.selfPay)}</td></tr>`:''}
-  <tr><td>会場費</td><td class="bad">-${yen(V.cost)}</td></tr><tr><td>警備費</td><td class="bad">-${yen(r.sec)}</td></tr>
-  <tr><td>ギャラ</td><td class="bad">-${yen(r.gala)}</td></tr><tr><td>煽りアイテム代</td><td class="bad">-${yen(S.itemCost)}</td></tr>
-  <tr><td>事故の補償</td><td class="bad">-${yen(r.damage)}</td></tr>
-  <tr><th>最終収支</th><th class="${r.total<0?'bad':'good'}">${yen(r.total)}</th></tr></table>
-  <p>客満足度 <b>${Math.round(r.sat)}</b> ／ 呆れ度 <b class="${(r.akire||0)>=85?'bad':''}">${Math.round(r.akire||0)}</b> ／ 評判 ${r.repDelta>=0?'+':''}${r.repDelta.toFixed(1)} → <b>${Math.round(S.rep)}</b><br>迷惑行為 ${r.events}件（阻止${r.caught}件）／ 重大事故 ${r.majors}件${(r.akire||0)>=85?'<br><span class="warn">🫠 客は呆れながらも、なぜか熱狂していた（サブカル的ヒット）</span>':''}</p>
-  <h3>🏆 配信課金ランキング</h3><table><tr><th>#</th><th>グループ</th><th>課金</th><th>物販</th><th>出演</th></tr>
-  ${byPts.map((g,i)=>`<tr><td>${i+1}</td><td>${g.name}</td><td>${yen(g.pts)}</td><td>${g.inLineup&&!g.canceled?yen(g.merch):'-'}</td><td>${g.canceled?'<span class="bad">キャンセル</span>':g.inLineup?(g.perf>1.5?'🔥神':g.perf>0?'◎':'△'):'圏外'}</td></tr>`).join('')}</table>
-  <h3>📜 歴代フェス</h3><div class="small">${S.history.map(x=>`第${x.fest}回 ${x.venue}: ${yen(x.total)} / 満足度${x.sat}${x.akire!=null?' / 呆れ度'+x.akire:''}`).join('<br>')}</div>`;
+  const incExp=moneyLines(r,V);
+  const incSum=incExp.inc.reduce((a,p)=>a+p.v,0), expSum=incExp.exp.reduce((a,p)=>a+p.v,0);
+  const att=r.att??Math.max(0,(S.sold||0)-(S.refund||0));
+  const rd=r.repDelta??0;
+  let h=`<h2>第${S.fest}回フェス 結果発表</h2>
+  <div class="kpi-grid">
+    <div class="kpi ${r.total>=0?'plus':'minus'} wide"><div class="k">最終収支</div><div class="v">${yen(r.total)}</div><div class="sub">${r.total>=0?'黒字':'赤字'} ／ 収入 ${yen(incSum)} − 支出 ${yen(expSum)}</div></div>
+    <div class="kpi warn"><div class="k">評価</div><div class="v">${grade()}</div><div class="sub">${titleFor()}</div></div>
+    <div class="kpi ${r.sat>=60?'plus':r.sat<40?'minus':'warn'}"><div class="k">客満足度</div><div class="v">${Math.round(r.sat)}</div></div>
+    <div class="kpi ${(r.akire||0)>=85?'minus':(r.akire||0)>=60?'warn':''}"><div class="k">呆れ度</div><div class="v">${Math.round(r.akire||0)}</div></div>
+    <div class="kpi ${rd>=0?'plus':'minus'}"><div class="k">評判</div><div class="v">${rd>=0?'+':''}${rd.toFixed(1)}</div><div class="sub">→ ${Math.round(r.rep??S.rep)}</div></div>
+    <div class="kpi"><div class="k">来場者</div><div class="v">${att}<span style="font-size:14px">人</span></div><div class="sub">販売 ${r.sold??S.sold}枚${r.refund?` ／ 返金 ${r.refund}枚`:''}</div></div>
+  </div>
+  <p class="title-sub">${resultComment()}${(r.akire||0)>=85?' <span class="warn">🫠 サブカル的ヒット。</span>':''}</p>
+  <h3>💰 収支</h3>
+  <div class="small">収入</div>${stackBar(incExp.inc)}${chartRows(incExp.inc,'good')}
+  <div class="small">支出</div>${stackBar(incExp.exp)}${chartRows(incExp.exp,'bad')}
+  <div class="tbl-wrap"><table>
+    ${incExp.inc.map(p=>`<tr><td>${p.k}${p.k==='物販手数料'?`（${r.feeLabel||feeLabelShort()} / 物販総額 ${yen(r.merchTotal)}）`:p.k==='チケット売上'?`（${(r.sold??S.sold)}枚）`:''}</td><td class="good">${yen(p.v)}</td></tr>`).join('')}
+    ${r.selfPay>0?`<tr><td>うち、物販を超える自腹請求</td><td class="bad">${yen(r.selfPay)}</td></tr>`:''}
+    ${incExp.exp.map(p=>`<tr><td>${p.k}</td><td class="bad">-${yen(p.v)}</td></tr>`).join('')}
+    <tr><th>最終収支</th><th class="${r.total<0?'bad':'good'}">${yen(r.total)}</th></tr>
+  </table></div>
+  <h3>🏆 グループ別</h3>
+  <p class="small">見出しを押すと並べ替えできます。</p>
+  ${groupTableHtml()}
+  <h3>🚨 トラブル集計</h3>
+  ${troubleHtml(r)}
+  <h3>📈 当日の推移</h3>
+  ${timelineSvg(r.timeline)}
+  <h3>📜 歴代フェス</h3>
+  <div class="tbl-wrap"><table><tr><th>回</th><th>会場</th><th>収支</th><th>満足度</th><th>呆れ度</th></tr>
+  ${S.history.map(x=>`<tr><td>第${x.fest}回</td><td>${x.venue}</td><td class="${x.total<0?'bad':'good'}">${yen(x.total)}</td><td>${x.sat}</td><td>${x.akire??'—'}</td></tr>`).join('')}
+  </table></div>`;
   if(S.fund<0)h+=`<p class="bad"><b>資金がマイナスです…</b></p><button class="main danger" id="bOver">結末を見る</button>`;
   else h+=`<button class="main" id="bNextFest">次のフェスを開催（資金・評判引継ぎ）▶</button>`;
   h+=`<button id="bRestart">最初からやり直す</button>`;
   panel.innerHTML=h;
-  if($('bNextFest'))$('bNextFest').onclick=()=>{S.fest++;D=null;startFest();scene3d.reset();};
-  if($('bOver'))$('bOver').onclick=()=>{S.phase='over';render();};
-  $('bRestart').onclick=()=>{D=null;scene3d.reset();newGame();};
+  (function bindGroupSort(){
+    panel.querySelectorAll('th.sortable').forEach(th=>{
+      th.onclick=()=>{
+        const k=th.dataset.k;
+        if(resultGroupSort.k===k) resultGroupSort.dir*=-1; else {resultGroupSort.k=k;resultGroupSort.dir=k==='name'||k==='slot'?1:-1;}
+        const wrap=panel.querySelector('.tbl-wrap.groups');
+        if(wrap) wrap.outerHTML=groupTableHtml();
+        bindGroupSort();
+      };
+    });
+  })();
+  if($('bNextFest'))$('bNextFest').onclick=()=>{S.fest++;D=null;document.body.classList.remove('result-ui');startFest();scene3d.reset();};
+  if($('bOver'))$('bOver').onclick=()=>{S.phase='over';document.body.classList.remove('result-ui');render();};
+  $('bRestart').onclick=()=>{D=null;document.body.classList.remove('result-ui');scene3d.reset();newGame();};
 }
 function renderOver(){
   panel.innerHTML=`<h2>GAME OVER</h2><div class="big">夜逃げ</div><p>主催者は「次回開催未定」とだけ投稿し、アカウントに鍵をかけた。出演者への精算は…お察しください。</p><p>開催回数: ${S.fest}回</p><button class="main" id="bR">もう一度主催する</button>`;
@@ -1327,7 +1536,7 @@ const scene3d=(()=>{
     agents.forEach(a=>{let r=R()*tot;for(const g of lineup){r-=g.pop;if(r<=0){a.fav=g.id;break;}}a.x=rnd(55,62);a.z=rnd(0,20);});
     sync();
   }
-  function reset(){agents=[];guards=[];incidents.forEach(i=>scene.remove(i.g));incidents=[];setCrowd(0);}
+  function reset(){agents=[];guards=[];incidents.forEach(i=>scene.remove(i.g));incidents=[];setCrowd(0);if(typeof stickPool!=="undefined"){cyalumeFest=null;stickPool.forEach(x=>x.alive=false);stickMesh.count=0;stickMesh.instanceMatrix.needsUpdate=true;}}
   function incident(bad,kind,g){
     if(!agents.length&&!stagePos.length)return;
     let x,z;
@@ -1351,44 +1560,101 @@ const scene3d=(()=>{
   }
   // cyalume sticks + producer surf + camera focus
   const STICK_N=280;
-  const stickGeo=new THREE.CylinderGeometry(0.07,0.07,1.15,6);
-  stickGeo.translate(0,0.57,0);
-  const stickMesh=new THREE.InstancedMesh(stickGeo,new THREE.MeshBasicMaterial({color:0xff8a18,transparent:true,opacity:0.95}),STICK_N);
+  const stickGeo=new THREE.CylinderGeometry(0.16,0.16,1.45,8);
+  stickGeo.translate(0,0.72,0);
+  const stickMesh=new THREE.InstancedMesh(stickGeo,new THREE.MeshBasicMaterial({color:0xff9a1a,transparent:true,opacity:0.98}),STICK_N);
   stickMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);stickMesh.frustumCulled=false;stickMesh.count=0;scene.add(stickMesh);
   const stickDummy=new THREE.Object3D();
   let sticks=[];
-  function launchCyalume(n){
-    n=n||220;
-    const src=agents.length?agents:[{x:0,z:0}];
-    for(let i=0;i<n;i++){
-      const a=src[i%src.length];
-      sticks.push({
-        x:a.x+rnd(-1.2,1.2), y:1.4+rnd(0,0.6), z:a.z+rnd(-1.2,1.2),
-        vx:rnd(-3,3), vy:rnd(14,24), vz:rnd(-3,3),
-        life:rnd(2.2,4.2), spin:rnd(-8,8), rot:rnd(0,6)
-      });
+  const stickPool=Array.from({length:STICK_N},()=>({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,spin:0,rot:0,land:0}));
+  let cyalumeFest=null, tossAcc=0, tossSndWait=0;
+  function allocStick(){
+    for(let i=0;i<STICK_N;i++) if(!stickPool[i].alive) return stickPool[i];
+    let oldest=stickPool[0];
+    for(let i=1;i<STICK_N;i++) if(stickPool[i].life<oldest.life) oldest=stickPool[i];
+    return oldest;
+  }
+  function tossFromAgent(a,n){
+    if(!a) return;
+    a.jump=Math.max(a.jump||0, 1.35);
+    a.throwAnim=0.45;
+    const k=n||rint(1,3);
+    for(let i=0;i<k;i++){
+      const s=allocStick();
+      s.alive=true; s.land=0;
+      s.x=a.x+rnd(-0.25,0.25); s.y=1.55+rnd(0,0.35); s.z=a.z+rnd(-0.25,0.25);
+      s.vx=rnd(-2.8,2.8); s.vy=rnd(11,22); s.vz=rnd(-2.8,2.8);
+      s.life=rnd(2.0,4.0); s.spin=rnd(-10,10); s.rot=rnd(0,6);
     }
-    if(sticks.length>STICK_N) sticks=sticks.slice(-STICK_N);
-    const mid=src[Math.floor(src.length/2)]||{x:0,z:-8};
-    focusAt(mid.x, 2, mid.z, 2.4);
+  }
+  function packPitForMatsuri(){
+    if(!agents.length||!stagePos.length) return;
+    const inPit=agents.filter(a=>stagePos.some(p=>Math.abs(a.x-p.x)<p.w+8 && a.z>p.z+7 && a.z<p.z+30));
+    if(inPit.length>=agents.length*0.35) return;
+    const n=Math.floor(agents.length*0.85);
+    const p0=stagePos[0];
+    for(let i=0;i<n;i++){
+      const p=(i%5===0 && stagePos.length>1)?stagePos[1]:p0;
+      const a=agents[i];
+      a.x=p.x+rnd(-p.w/2-2,p.w/2+2);
+      a.z=p.z+10+rnd(1,16);
+      a.tx=a.x; a.tz=a.z;
+    }
+  }
+  function launchCyalume(){
+    const spd=(D&&D.speed>0)?D.speed:2;
+    const dur=(26+rnd(0,12))/(1+Math.max(0,spd-2)*0.12);
+    cyalumeFest={t:0,dur,acc:0};
+    tossAcc=0;
+    packPitForMatsuri();
+    const p=stagePos[0];
+    const c=p?{x:p.x,z:p.z+14}:crowdCenter();
+    focusAt(c.x, 3.2, c.z, 2.2, {x:7,y:10,z:13});
   }
   function updateSticks(dt){
-    for(let i=sticks.length-1;i>=0;i--){
-      const s=sticks[i];
-      s.vy-=18*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.z+=s.vz*dt; s.rot+=s.spin*dt; s.life-=dt;
-      if(s.y<0.1){ s.y=0.1; s.vy*=-0.15; s.vx*=0.6; s.life-=0.4; }
-      if(s.life<=0) sticks.splice(i,1);
+    if(cyalumeFest && !(D&&D.skipping)){
+      cyalumeFest.t+=dt;
+      const u=cyalumeFest.t/cyalumeFest.dur;
+      if(u>=1){ cyalumeFest=null; }
+      else{
+        let env=u<0.12?u/0.12:u<0.55?1:Math.max(0,(1-u)/0.45);
+        const rate=16*env; // throws / real sec at peak
+        cyalumeFest.acc+=rate*dt;
+        while(cyalumeFest.acc>=1){
+          cyalumeFest.acc-=1;
+          if(!agents.length) break;
+          const pit=stagePos.length?agents.filter(a=>stagePos.some(p=>Math.abs(a.x-p.x)<p.w+10 && a.z>p.z+6 && a.z<p.z+32)):agents;
+          const pool=pit.length>6?pit:agents;
+          const a=pool[Math.floor(R()*pool.length)];
+          tossFromAgent(a, Math.random()<0.4?2:1);
+          tossSndWait-=1;
+          if(tossSndWait<=0){ tossSndWait=rnd(1.2,3.2); try{AudioSys.cyalumeToss&&AudioSys.cyalumeToss();}catch(e){} }
+        }
+      }
     }
-    sticks.forEach((s,i)=>{
+    let liveN=0;
+    for(let i=0;i<STICK_N;i++){
+      const s=stickPool[i]; if(!s.alive) continue;
+      if(s.land>0){
+        s.land-=dt; s.life-=dt; s.y=0.08;
+        if(s.land<=0||s.life<=0) s.alive=false;
+      }else{
+        s.vy-=17*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.z+=s.vz*dt; s.rot+=s.spin*dt; s.life-=dt;
+        if(s.y<0.08){ s.y=0.08; s.vy=0; s.vx*=0.4; s.vz*=0.4; s.land=0.8; }
+        if(s.life<=0) s.alive=false;
+      }
+      if(!s.alive) continue;
       stickDummy.position.set(s.x,s.y,s.z);
-      stickDummy.rotation.set(s.rot*0.4, s.rot, 0.5);
-      const sc=s.life<0.4?s.life/0.4:1;
+      stickDummy.rotation.set(s.rot*0.45, s.rot, 0.55);
+      const sc=s.land>0?Math.max(0.15,s.land/0.8):s.life<0.35?s.life/0.35:1;
       stickDummy.scale.set(1,sc,1);
       stickDummy.updateMatrix();
-      stickMesh.setMatrixAt(i, stickDummy.matrix);
-    });
-    stickMesh.count=sticks.length;
+      stickMesh.setMatrixAt(liveN, stickDummy.matrix);
+      liveN++;
+    }
+    stickMesh.count=liveN;
     stickMesh.instanceMatrix.needsUpdate=true;
+    sticks=stickPool; // dbg uses .length of active via filter in _dbg
   }
   let surfer=null, surfT=0, surfLive=false;
   function makeSurfer(){
@@ -1447,11 +1713,12 @@ const scene3d=(()=>{
     if(surfT>18) stopSurf();
   }
   let camAnim=null;
-  function focusAt(x,y,z,dur){
+  function focusAt(x,y,z,dur,off){
+    const o=off||{x:16,y:16,z:18};
     camAnim={
       fx:camera.position.x, fy:camera.position.y, fz:camera.position.z,
       tx:controls.target.x, ty:controls.target.y, tz:controls.target.z,
-      gx:x+16, gy:y+16, gz:z+18,
+      gx:x+o.x, gy:y+o.y, gz:z+o.z,
       ox:x, oy:y, oz:z,
       t:0, dur:dur||2.5, hold:1.2, back:false
     };
@@ -1539,8 +1806,10 @@ const scene3d=(()=>{
       if(d>0.3){a.x+=dx/d*Math.min(d,sp*simDt);a.z+=dz/d*Math.min(d,sp*simDt);}
       if(a.chaos>0){a.chaos-=dt;a.x+=rnd(-1,1)*8*dt;a.z+=rnd(-1,1)*8*dt;}
       if(a.jump>0)a.jump-=dt;
-      const y=a.jump>0?Math.abs(Math.sin(time*7+i))*2.2+ (a.jump>3?2:0):(S&&S.phase==='day'&&live.length?Math.abs(Math.sin(time*5+i*0.7))*0.25:0);
-      dummy.position.set(a.x,y,a.z);dummy.rotation.set(a.chaos>0?Math.sin(time*10+i)*0.4:0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();
+      if(a.throwAnim>0)a.throwAnim-=dt;
+      const throwing=a.throwAnim>0;
+      const y=a.jump>0?Math.abs(Math.sin(time*7+i))*2.2+ (a.jump>3?2:0):(throwing?0.55+Math.abs(Math.sin(time*12+i))*0.35:(S&&S.phase==='day'&&live.length?Math.abs(Math.sin(time*5+i*0.7))*0.25:0));
+      dummy.position.set(a.x,y,a.z);dummy.rotation.set(throwing?-0.65:(a.chaos>0?Math.sin(time*10+i)*0.4:0),0,throwing?0.35:0);dummy.scale.setScalar(throwing?1.08:1);dummy.updateMatrix();
       crowdBody.setMatrixAt(i,dummy.matrix);crowdHead.setMatrixAt(i,dummy.matrix);
       tmpC.setHex(a.chaos>0?0xff2020:(a.fav!=null&&S.groups[a.fav]&&live.some(s=>s.g===a.fav)?S.groups[a.fav].color:a.c));
       crowdBody.setColorAt(i,tmpC);
@@ -1560,7 +1829,7 @@ const scene3d=(()=>{
   }
   requestAnimationFrame(frame);
   // idle title crowd
-  return {build,sync,startDay,incident,reset,resize,launchCyalume,startSurf,stopSurf,focusAt,_dbg:()=>({agents:agents.length,guards:guards.length,incidents:incidents.length,sticks:sticks.length,surf:!!(surfLive&&surfer)})};
+  return {build,sync,startDay,incident,reset,resize,launchCyalume,startSurf,stopSurf,focusAt,_dbg:()=>({agents:agents.length,guards:guards.length,incidents:incidents.length,sticks:stickPool.filter(x=>x.alive).length,surf:!!(surfLive&&surfer),cyalumeOn:!!cyalumeFest})};
 })();
 
 S={fest:1,fund:5000000,rep:50,history:[],phase:'title',groups:[],slots:[]};
