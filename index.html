@@ -59,7 +59,7 @@ body.mobile #panel,body.mobile #hud,body.mobile #log{
   left:0;right:0;width:100%;top:auto;bottom:52px;max-height:48%;
   border-radius:16px 16px 0 0;padding:12px 14px 16px;
 }
-body.mobile #toast{left:50%;top:auto;bottom:56%;transform:translateX(-50%)}
+body.mobile #toast{left:50%;top:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:92vw;text-align:center}
 body.mobile button{min-height:44px;padding:10px 14px;font-size:15px}
 body.mobile button.main{font-size:17px;padding:14px 16px}
 body.mobile input[type=range]{min-height:28px}
@@ -183,6 +183,17 @@ body.mobile #evShow .ev-fx > span{font-size:18px;min-width:80px}
   #evShow.slam .ev-card,#evShow.big .ev-card,#evShow.shake,#evShow.flash .ev-flash,#evShow .ev-fx .pop{animation:none}
   #evShow .ev-card{opacity:1;transform:none}
 }
+
+.share-box{margin:14px 0 10px;padding:10px 12px;border:1px solid #5a2d80;border-radius:12px;background:rgba(40,16,70,.45)}
+.share-box h3{margin-top:4px}
+.share-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.share-row button,.share-row a.sharebtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:0;padding:10px 8px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none;color:#fff;background:#3a1d5c;border:1px solid #6a3d90;cursor:pointer;font-family:inherit;text-align:center;box-sizing:border-box}
+.share-row a.sharebtn:hover,.share-row button:hover{filter:brightness(1.25)}
+.share-row .xbtn{background:#000;border-color:#555}
+.share-row .savebtn{background:linear-gradient(90deg,#2a6a4a,#1f4a6a)}
+.share-preview{display:block;width:100%;max-width:560px;margin:10px auto 0;border-radius:10px;border:1px solid #4a2a6a}
+.share-row button,.share-row a.sharebtn{white-space:nowrap}
+.share-text{margin:6px 0 0;white-space:pre-wrap;font-size:11.5px;opacity:.8;line-height:1.45;font-family:inherit}
 
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
@@ -686,7 +697,7 @@ function topbar(){
 }
 function render(){
   topbar();
-  document.body.classList.toggle('result-ui', S.phase==='result');
+  document.body.classList.toggle('result-ui', S.phase==='result'||S.phase==='over');
   document.body.classList.toggle('prep-ui', ['prep','lineup','eve'].includes(S.phase));
   ({venue:renderVenue,prep:renderPrep,lineup:renderLineup,eve:renderEve,day:renderDayPanel,result:renderResult,over:renderOver,title:renderTitle})[S.phase]();
   syncChrome();
@@ -1737,6 +1748,204 @@ function troubleHtml(r){
   ${rows.map(x=>`<tr><td>${x.lab}</td><td class="bad">${x.hit}</td><td class="good">${x.caught}</td><td><div class="track" style="min-width:120px;height:12px;display:flex;background:#2b1840;border-radius:6px;overflow:hidden"><i style="width:${x.hit/max*100}%;background:#ff6b6b"></i><i style="width:${x.caught/max*100}%;background:#7dffb0"></i></div></td></tr>`).join('')}
   </table></div>`;
 }
+
+// ============ SNS共有 ============
+const SHARE_URL='https://toyosato-jack.github.io/idol-fest-sim/';
+const SHARE_TAG='#課金フェス運営シミュレーター';
+function xWeight(str){
+  let w=0;
+  for(const ch of String(str)){
+    const cp=ch.codePointAt(0);
+    if(cp<=4351||(cp>=8192&&cp<=8205)||(cp>=8208&&cp<=8223)||(cp>=8242&&cp<=8247)) w+=1; else w+=2;
+  }
+  return w;
+}
+function xPostLen(text){
+  let urls=0;
+  const stripped=String(text).replace(/https?:\/\/\S+/g,()=>{urls++;return '';});
+  return xWeight(stripped)+urls*23;
+}
+function stripEmoji(t){return String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\s+/g,' ').trim();}
+function overCause(){
+  const r=S.res||{};
+  const V=VENUES[S.venue]||{};
+  const c=[
+    {v:r.venue??V.cost??0,t:'身の丈に合わない会場費'},
+    {v:r.damage||0,t:'事故の補償'},
+    {v:r.gala||0,t:'ギャラの支払い'},
+    {v:(r.secBase||0)+(r.secExtra||0),t:'警備費'},
+    {v:r.refundYen||0,t:'ドタキャンの返金'},
+    {v:r.itemCost??S.itemCost??0,t:'煽りアイテムの散財'}
+  ].filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  if(!c.length) return '収支が合わなかった';
+  if(c[1]&&c[1].v>c[0].v*0.5) return `${c[0].t}と${c[1].t}`;
+  return c[0].t;
+}
+function shareData(kind){
+  if(kind==='over'){
+    const debt=Math.max(0,-(S.fund||0));
+    return {
+      kind, head:`第${S.fest}回目で夜逃げしました`,
+      rankLabel:'結末', rank:'夜逃げ', title:'🏃 夜逃げ主催者',
+      stats:[
+        {k:'借金',v:yen(debt),neg:true},
+        {k:'開催回数',v:`${S.fest}回目`},
+        {k:'最終評判',v:String(Math.round(S.rep||0))},
+        {k:'原因',v:overCause(),small:true}
+      ],
+      lines:[`第${S.fest}回目で夜逃げしました🏃`, `借金 ${yen(debt)}`, `原因：${overCause()}`]
+    };
+  }
+  const r=S.res||{};
+  const att=r.att??Math.max(0,(S.sold||0)-(S.refund||0));
+  const profit=r.total||0;
+  const g=grade(), t=titleFor();
+  const verb=profit>=0?'黒字':'赤字';
+  return {
+    kind:'result', head:`第${S.fest}回フェス 結果発表`,
+    rankLabel:'評価', rank:g, title:t,
+    stats:[
+      {k:'最終収支',v:yen(profit),neg:profit<0,sub:verb},
+      {k:'来場者',v:`${att}人`},
+      {k:'評判',v:String(Math.round(r.rep??S.rep))},
+      {k:'呆れ度',v:String(Math.round(r.akire||0)),neg:(r.akire||0)>=85}
+    ],
+    lines:[
+      `第${S.fest}回フェス結果📊`,
+      `収支 ${yen(profit)}（${verb}）／来場者 ${att}人`,
+      `評判 ${Math.round(r.rep??S.rep)}／呆れ度 ${Math.round(r.akire||0)}`,
+      `評価 ${g} ${stripEmoji(t)}`
+    ]
+  };
+}
+function shareText(kind){
+  const d=shareData(kind);
+  let lines=d.lines.slice();
+  let text=[...lines,SHARE_TAG,SHARE_URL].join('\n');
+  // keep within X's 280 weighted chars: drop the least important middle lines first
+  for(let i=lines.length-1;i>0 && xPostLen(text)>280;i--){ lines.splice(i,1); text=[...lines,SHARE_TAG,SHARE_URL].join('\n'); }
+  return text;
+}
+function xIntentUrl(kind){ return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText(kind)); }
+function canNativeShare(){ return typeof navigator!=='undefined' && typeof navigator.share==='function'; }
+function shareBoxHtml(kind){
+  const d=shareData(kind);
+  return `<div class="share-box" id="shareBox" data-kind="${kind}">
+    <h3>📣 ${kind==='over'?'夜逃げを':'結果を'}SNSで共有</h3>
+    <div class="share-row">
+      <a class="sharebtn xbtn" id="bShareX" href="${xIntentUrl(kind)}" target="_blank" rel="noopener noreferrer">𝕏 でポスト</a>
+      <button type="button" id="bShareNative" style="display:${canNativeShare()?'flex':'none'}">📤 共有…</button>
+      <button type="button" class="savebtn" id="bShareImg">🖼️ 結果画像を保存</button>
+      <button type="button" id="bShareCopy">📋 テキストをコピー</button>
+    </div>
+    <canvas class="share-preview" id="sharePreview" width="1200" height="675" aria-label="共有用の結果画像プレビュー"></canvas>
+    <pre class="share-text" id="shareTextPreview">${shareText(kind).replace(/</g,'&lt;')}</pre>
+  </div>`;
+}
+function drawShareCard(kind){
+  const d=shareData(kind);
+  const c=document.createElement('canvas'); c.width=1200; c.height=675;
+  const x=c.getContext('2d');
+  const over=kind==='over';
+  const bg=x.createLinearGradient(0,0,1200,675);
+  if(over){bg.addColorStop(0,'#2a0610');bg.addColorStop(1,'#07040f');}
+  else{bg.addColorStop(0,'#3a0b45');bg.addColorStop(0.6,'#140826');bg.addColorStop(1,'#06283a');}
+  x.fillStyle=bg; x.fillRect(0,0,1200,675);
+  x.strokeStyle=over?'#ff5b5b':'#ff3fa4'; x.lineWidth=10; x.strokeRect(14,14,1172,647);
+  const F='"Noto Sans CJK JP","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
+  x.textBaseline='top';
+  x.fillStyle='#ff9be0'; x.font=`900 34px ${F}`;
+  x.fillText('★ 課金フェス運営シミュレーター 〜推しは金で買え〜',60,48);
+  x.fillStyle=over?'#ff6b6b':'#ffe14d'; x.font=`900 ${over?84:64}px ${F}`;
+  fitText(x,d.head,60,110,760,over?84:64,F);
+  // rank badge
+  x.fillStyle=over?'rgba(160,20,44,.85)':'rgba(255,225,77,.14)';
+  roundRect(x,880,60,250,250,28); x.fill();
+  x.strokeStyle=over?'#ff6b6b':'#ffe14d'; x.lineWidth=6; roundRect(x,880,60,250,250,28); x.stroke();
+  x.textAlign='center';
+  x.fillStyle='#ffffff'; x.font=`700 28px ${F}`; x.fillText(d.rankLabel,1005,84);
+  x.fillStyle=over?'#ffffff':'#ffe14d'; x.font=`900 ${over?64:130}px ${F}`; x.fillText(d.rank,1005,over?150:120);
+  x.textAlign='left';
+  x.fillStyle='#3ff0ff'; x.font=`900 40px ${F}`;
+  fitText(x,d.title,60,200,790,40,F);
+  // stats grid 2x2
+  const gx=60, gy=290, gw=530, gh=140, gap=20;
+  d.stats.forEach((st,i)=>{
+    const px=gx+(i%2)*(gw+gap), py=gy+Math.floor(i/2)*(gh+gap);
+    x.fillStyle='rgba(255,255,255,.07)'; roundRect(x,px,py,gw,gh,18); x.fill();
+    x.strokeStyle='rgba(255,255,255,.18)'; x.lineWidth=2; roundRect(x,px,py,gw,gh,18); x.stroke();
+    x.fillStyle='#d8c8ee'; x.font=`700 28px ${F}`; x.fillText(st.k,px+24,py+16);
+    x.fillStyle=st.neg?'#ff6b6b':'#7dffb0';
+    const size=st.small?38:60;
+    x.font=`900 ${size}px ${F}`;
+    fitText(x,st.v+(st.sub?`（${st.sub}）`:''),px+24,py+(st.small?72:58),gw-48,size,F);
+  });
+  x.fillStyle='#c8b8e0'; x.font=`700 26px ${F}`;
+  x.fillText(`${SHARE_TAG}   ${SHARE_URL}`,60,610);
+  return c;
+}
+function fitText(x,text,px,py,maxW,size,F){
+  let sz=size; x.font=`900 ${sz}px ${F}`;
+  while(sz>18 && x.measureText(text).width>maxW){ sz-=2; x.font=`900 ${sz}px ${F}`; }
+  x.fillText(text,px,py);
+}
+function roundRect(x,px,py,w,h,r){
+  x.beginPath();
+  x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath();
+}
+function shareCardBlob(kind){
+  const c=drawShareCard(kind);
+  return new Promise(res=>{ try{ c.toBlob(b=>res(b),'image/png'); }catch(e){ res(null); } });
+}
+function shareFileName(kind){ return kind==='over'?`kakin-fes-yonige-${S.fest}.png`:`kakin-fes-result-${S.fest}.png`; }
+async function saveShareCard(kind){
+  const blob=await shareCardBlob(kind);
+  if(!blob){ toast('画像を作れませんでした'); return null; }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=shareFileName(kind);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('結果画像を保存しました');
+  return blob;
+}
+async function copyShareText(kind){
+  const text=shareText(kind);
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); ok=true; } }catch(e){}
+  if(!ok){
+    try{
+      const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+      ok=document.execCommand('copy'); ta.remove();
+    }catch(e){}
+  }
+  toast(ok?'コピーしました':'コピーできませんでした');
+  return ok;
+}
+async function nativeShare(kind){
+  const text=shareText(kind);
+  try{
+    const blob=await shareCardBlob(kind);
+    if(blob && typeof File==='function'){
+      const file=new File([blob],shareFileName(kind),{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({title:'課金フェス運営シミュレーター',text,files:[file]});
+        return 'files';
+      }
+    }
+  }catch(e){ if(e&&e.name==='AbortError') return 'abort'; }
+  try{ await navigator.share({title:'課金フェス運営シミュレーター',text}); return 'text'; }
+  catch(e){ return 'abort'; }
+}
+function bindShareBox(kind){
+  const box=$('shareBox'); if(!box) return;
+  const pv=$('sharePreview');
+  if(pv){ try{ const c=drawShareCard(kind); pv.getContext('2d').drawImage(c,0,0); }catch(e){} }
+  if($('bShareImg')) $('bShareImg').onclick=()=>saveShareCard(kind);
+  if($('bShareCopy')) $('bShareCopy').onclick=()=>copyShareText(kind);
+  if($('bShareNative')) $('bShareNative').onclick=()=>nativeShare(kind);
+}
+
 function renderResult(){
   const r=S.res,V=VENUES[S.venue];
   const incExp=moneyLines(r,V);
@@ -1773,10 +1982,12 @@ function renderResult(){
   <div class="tbl-wrap"><table><tr><th>回</th><th>会場</th><th>収支</th><th>満足度</th><th>呆れ度</th></tr>
   ${S.history.map(x=>`<tr><td>第${x.fest}回</td><td>${x.venue}</td><td class="${x.total<0?'bad':'good'}">${yen(x.total)}</td><td>${x.sat}</td><td>${x.akire??'—'}</td></tr>`).join('')}
   </table></div>`;
+  h+=shareBoxHtml('result');
   if(S.fund<0)h+=`<p class="bad"><b>資金がマイナスです…</b></p><button class="main danger" id="bOver">結末を見る</button>`;
   else h+=`<button class="main" id="bNextFest">次のフェスを開催（資金・評判引継ぎ）▶</button>`;
   h+=`<button id="bRestart">最初からやり直す</button>`;
   panel.innerHTML=h;
+  bindShareBox('result');
   (function bindGroupSort(){
     panel.querySelectorAll('th.sortable').forEach(th=>{
       th.onclick=()=>{
@@ -1793,7 +2004,16 @@ function renderResult(){
   $('bRestart').onclick=()=>{D=null;document.body.classList.remove('result-ui');scene3d.reset();newGame();};
 }
 function renderOver(){
-  panel.innerHTML=`<h2>GAME OVER</h2><div class="big">夜逃げ</div><p>主催者は「次回開催未定」とだけ投稿し、アカウントに鍵をかけた。出演者への精算は…お察しください。</p><p>開催回数: ${S.fest}回</p><button class="main" id="bR">もう一度主催する</button>`;
+  const debt=Math.max(0,-(S.fund||0));
+  panel.innerHTML=`<h2>GAME OVER</h2><div class="big">夜逃げ</div><p>主催者は「次回開催未定」とだけ投稿し、アカウントに鍵をかけた。出演者への精算は…お察しください。</p>
+  <div class="kpi-grid tight">
+    <div class="kpi"><div class="k">開催回数</div><div class="v">${S.fest}回目</div></div>
+    <div class="kpi minus"><div class="k">借金</div><div class="v">${yen(debt)}</div></div>
+    <div class="kpi warn"><div class="k">原因</div><div class="v" style="font-size:16px">${overCause()}</div></div>
+  </div>
+  ${shareBoxHtml('over')}
+  <button class="main" id="bR">もう一度主催する</button>`;
+  bindShareBox('over');
   $('bR').onclick=()=>{D=null;scene3d.reset();newGame();};
 }
 
@@ -2220,7 +2440,7 @@ S={fest:1,fund:5000000,rep:50,history:[],phase:'title',groups:[],slots:[]};
 bindChrome();
 render();
 applyLayout();
-window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,expectedMerchBase,forceAkireEvents,enterFullscreen,isMobileLayout,AudioSys,setSkipWeekAnim,skipFxOn,playWeekReveal,closeWeekReveal};
+window.__game={get S(){return S},get D(){return D},scene3d,effectiveRate,feeSpec,draftRate,commitDraft,expectedMerchBase,forceAkireEvents,enterFullscreen,isMobileLayout,AudioSys,setSkipWeekAnim,skipFxOn,playWeekReveal,closeWeekReveal,shareText,xIntentUrl,shareCardBlob,drawShareCard,xPostLen,copyShareText,saveShareCard,canNativeShare,render};
 </script>
 </body>
 </html>

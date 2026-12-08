@@ -6,7 +6,7 @@ const errsOf = (page, bag) => {
 };
 
 async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec='1', midAkire=false, shot=null, mobile=false, weekShot=null } = {}) {
-  await page.goto('http://localhost:8765/index.html', { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://localhost:${process.env.IFS_PORT || 8765}/index.html`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => { try { localStorage.setItem('ifs-skipfx', '1'); } catch (e) {} });
   await page.waitForTimeout(2200);
   await page.click('#bStart');
@@ -193,7 +193,70 @@ async function playThrough(page, { venue='hall', feeMode='pct', feeVal='25', sec
   }
   if (shot === 'screenshot.png') await page.screenshot({ path: 'screenshot-result.png', fullPage: false });
   if (shot === 'screenshot-mobile.png') await page.screenshot({ path: 'screenshot-result-mobile.png', fullPage: false });
+  if (shot === 'screenshot.png') {
+    await checkShare(page, { kind: 'result', shot: 'screenshot-share.png' });
+    await page.evaluate(() => { __game.S.fund = -2345678; __game.S.phase = 'over'; __game.render(); });
+    await page.waitForTimeout(400);
+    await checkShare(page, { kind: 'over', shot: 'screenshot-yonige-share.png' });
+  }
+  if (shot === 'screenshot-mobile.png') {
+    await checkShare(page, { kind: 'result', shot: 'screenshot-share-mobile.png' });
+    await page.evaluate(() => { __game.S.fund = -1234567; __game.S.phase = 'over'; __game.render(); });
+    await page.waitForTimeout(400);
+    await checkShare(page, { kind: 'over', shot: 'screenshot-yonige-share-mobile.png' });
+  }
   return res;
+}
+
+
+async function checkShare(page, { kind, shot }) {
+  await page.evaluate(() => {
+    const b = document.querySelector('#shareBox');
+    if (b) b.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(300);
+  const info = await page.evaluate(async (kind) => {
+    const vis = (sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none'; };
+    const href = document.querySelector('#bShareX')?.getAttribute('href') || '';
+    const text = __game.shareText(kind);
+    const blob = await __game.shareCardBlob(kind);
+    const buf = blob ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array();
+    const sig = [...buf.slice(0, 8)].join(',');
+    const dv = blob ? new DataView(buf.buffer) : null;
+    const dims = dv ? [dv.getUint32(16), dv.getUint32(20)] : null;
+    const hOverflow = document.documentElement.scrollWidth > innerWidth + 1;
+    const copied = await __game.copyShareText(kind);
+    return {
+      kind, phase: __game.S.phase, boxKind: document.querySelector('#shareBox')?.dataset.kind,
+      box: vis('#shareBox'), x: vis('#bShareX'), save: vis('#bShareImg'), copy: vis('#bShareCopy'),
+      native: vis('#bShareNative'), canNative: __game.canNativeShare(),
+      xTarget: document.querySelector('#bShareX')?.getAttribute('target'),
+      href, text, xlen: __game.xPostLen(text), pngType: blob?.type, pngSize: blob?.size, sig, dims, hOverflow,
+      copied, toast: document.querySelector('#toast')?.innerText || '',
+    };
+  }, kind);
+  console.log('share-' + kind, JSON.stringify({ ...info, text: undefined }));
+  console.log('share-text-' + kind + ':\n' + info.text);
+  const url = new URL(info.href);
+  if (url.origin + url.pathname !== 'https://twitter.com/intent/tweet') throw new Error('bad intent url ' + info.href);
+  if (url.searchParams.get('text') !== info.text) throw new Error('intent text mismatch');
+  if (info.xTarget !== '_blank') throw new Error('X link not new tab');
+  if (info.boxKind !== kind) throw new Error('share box kind ' + info.boxKind);
+  if (!/#課金フェス運営シミュレーター/.test(info.text) || !info.text.includes('https://toyosato-jack.github.io/idol-fest-sim/')) throw new Error('tag/url missing');
+  if (info.xlen > 280) throw new Error('too long ' + info.xlen);
+  if (kind === 'over' && (!/第\d+回目で夜逃げ/.test(info.text) || /週目/.test(info.text))) throw new Error('over wording wrong: ' + info.text);
+  if (!info.box || !info.x || !info.save || !info.copy) throw new Error('share buttons not visible ' + JSON.stringify(info));
+  if (info.canNative && !info.native) throw new Error('native share supported but hidden');
+  if (!info.canNative && info.native) throw new Error('native share unsupported but shown');
+  if (info.sig !== '137,80,78,71,13,10,26,10' || info.pngSize < 5000) throw new Error('png not generated ' + info.sig);
+  if (info.hOverflow) throw new Error('horizontal overflow');
+  if (!info.copied || !/コピー/.test(info.toast)) throw new Error('copy failed ' + info.toast);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#bShareImg')]);
+  console.log('download-' + kind, dl.suggestedFilename());
+  await page.evaluate(() => { const b = document.querySelector('#shareBox'); if (b) b.scrollIntoView({ block: 'start' }); const t=document.querySelector('#toast'); if(t) t.style.display='none'; });
+  await page.waitForTimeout(200);
+  if (shot) await page.screenshot({ path: shot });
+  return info;
 }
 
 const browser = await chromium.launch({
